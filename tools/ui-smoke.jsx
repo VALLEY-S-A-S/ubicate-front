@@ -13,6 +13,8 @@ import BloquesPage from '../src/features/espacios/pages/BloquesPage.jsx'
 import ImportarHorariosPage from '../src/features/franjas/pages/ImportarHorariosPage.jsx'
 import VerifyEmailPage from '../src/features/auth/pages/VerifyEmailPage.jsx'
 import { clearSession, saveSession } from '../src/features/auth/services/session.js'
+import Paginacion from '../src/shared/components/Paginacion.jsx'
+import { paginar } from '../src/shared/utils/paginacion.js'
 
 const storage = new Map()
 globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key,value) => storage.set(key,value), removeItem: key => storage.delete(key) }
@@ -448,5 +450,33 @@ check('la identificación usa el código institucional y no inventa texto', () =
   assert.ok(!html.includes('No asignada'))
 })
 
+check('un listado vacío no muestra contador ni navegación', () => {
+  const html = renderToStaticMarkup(<Paginacion paginacion={paginar([])} etiqueta="Paginación de errores" />)
+  assert.equal(html, '')
+})
+check('una sola página muestra únicamente su rango', () => {
+  for (const total of [1, 20]) {
+    const html = renderToStaticMarkup(<Paginacion paginacion={paginar(Array(total))} etiqueta="Paginación de errores" />)
+    assert.ok(html.includes(`Mostrando 1–${total} de ${total}`))
+    assert.ok(!html.includes('<nav'))
+    assert.ok(!html.includes('<button'))
+  }
+})
+check('los paginadores tienen etiquetas accesibles y deshabilitan sus límites', () => {
+  for (const total of [21, 41]) {
+    const elementos = Array(total)
+    const primera = renderToStaticMarkup(<Paginacion paginacion={paginar(elementos)} etiqueta="Paginación de resultados de usuarios" />)
+    const ultimaPagina = Math.ceil(total / 20) - 1
+    const ultima = renderToStaticMarkup(<Paginacion paginacion={paginar(elementos, ultimaPagina)} etiqueta="Paginación de errores de horarios" />)
+    assert.ok(primera.includes('aria-label="Paginación de resultados de usuarios"'))
+    assert.match(primera, /<button[^>]*disabled=""[^>]*>Anterior<\/button>/)
+    assert.match(primera, /<button type="button">Siguiente<\/button>/)
+    assert.ok(ultima.includes('aria-label="Paginación de errores de horarios"'))
+    assert.match(ultima, /<button type="button">Anterior<\/button>/)
+    assert.match(ultima, /<button[^>]*disabled=""[^>]*>Siguiente<\/button>/)
+    assert.ok(ultima.includes(`Mostrando ${ultimaPagina * 20 + 1}–${total} de ${total}`))
+    assert.ok(ultima.includes(`Página ${ultimaPagina + 1} de ${ultimaPagina + 1}`))
+  }
+})
 clearSession()
 console.log(`${count} comprobaciones de componentes aprobadas.`)

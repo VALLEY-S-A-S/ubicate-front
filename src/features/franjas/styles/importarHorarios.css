@@ -56,6 +56,10 @@
   padding: 24px;
 }
 
+.horarios-detalle {
+  margin-bottom: 20px;
+}
+
 .horarios-card.horarios-carga {
   padding: 0;
 }
