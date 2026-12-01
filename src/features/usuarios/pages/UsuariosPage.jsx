@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { detalle, importar, loteDesdeHash, plantilla, reintentar, tieneTareasActivas, validarArchivo } from '../services/usuariosApi.js'
+import Paginacion from '../../../shared/components/Paginacion.jsx'
+import { usePaginacion } from '../../../shared/hooks/usePaginacion.js'
 import '../styles/usuarios.css'
 
 const CUENTAS = { CREADO: 'Pendiente de activar', VERIFICADO: 'Activa', SUSPENDIDO: 'Suspendida' }
@@ -15,6 +17,8 @@ export default function UsuariosPage({ token }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState('')
   const [revision, setRevision] = useState(0)
+  const usuariosPaginados = usePaginacion(lote?.filas, loteId)
+  const erroresPaginados = usePaginacion(errores, errores)
   const mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   const action = useRef(false)
@@ -44,6 +48,7 @@ export default function UsuariosPage({ token }) {
   }, [loteId, token, revision])
 
   function abrir(id) {
+    usuariosPaginados.reiniciar()
     setLoteId(String(id)); setConsulta(String(id)); setLote(null); setError('')
     window.location.hash = `/dashboard/usuarios?lote=${id}`
     setRevision(value => value + 1)
@@ -98,7 +103,10 @@ export default function UsuariosPage({ token }) {
     </div>
     {message && <p role="status" className="usuarios-message">{message}</p>}
     {error && <p role="alert" className="usuarios-error">{error}</p>}
-    {errores.length > 0 && <div className="usuarios-table-wrap"><table><caption>Errores del archivo: corrige las filas y vuelve a importar.</caption><thead><tr><th>Fila</th><th>Campo</th><th>Detalle</th></tr></thead><tbody>{errores.map((item, index) => <tr key={index}><td>{item.fila === 0 ? 'Archivo' : item.fila}</td><td>{{correoInstitucional: "CORREO INSTITUCIONAL", cedulaOCodigo: "CEDULA O CODIGO", nombres: "NOMBRE", apellidos: "APELLIDOS", cargo: "CARGO"}[item.campo] ?? item.campo}</td><td>{item.mensaje}</td></tr>)}</tbody></table></div>}
+    {errores.length > 0 && <>
+      <div className="usuarios-table-wrap"><table><caption>Errores del archivo: corrige las filas y vuelve a importar.</caption><thead><tr><th>Fila</th><th>Campo</th><th>Detalle</th></tr></thead><tbody>{erroresPaginados.elementos.map((item, index) => <tr key={index}><td>{item.fila === 0 ? 'Archivo' : item.fila}</td><td>{{correoInstitucional: "CORREO INSTITUCIONAL", cedulaOCodigo: "CEDULA O CODIGO", nombres: "NOMBRE", apellidos: "APELLIDOS", cargo: "CARGO"}[item.campo] ?? item.campo}</td><td>{item.mensaje}</td></tr>)}</tbody></table></div>
+      <Paginacion paginacion={erroresPaginados} etiqueta="Paginación de errores de usuarios" />
+    </>}
     <section className="usuarios-card usuarios-results"><div className="usuarios-result-heading"><h2>Seguimiento de importación</h2>
       <form className="usuarios-query" onSubmit={event => { event.preventDefault(); if (/^[1-9]\d*$/.test(consulta) && Number(consulta) <= 2147483647) abrir(consulta); else setError('Introduce un número de importación válido.') }}>
         <label htmlFor="usuarios-lote">Número de importación</label><input id="usuarios-lote" type="text" inputMode="numeric" value={consulta} onChange={event => setConsulta(event.target.value)} disabled={Boolean(busy)} />
@@ -113,7 +121,8 @@ export default function UsuariosPage({ token }) {
           <button className="usuarios-button" disabled={Boolean(busy) || !lote.correos.FALLIDO} onClick={() => ejecutar('reintentar', async () => {
             const result = await reintentar(lote.id, token); if (!mounted.current) return; setMessage(`${result.encolados} correos encolados para reintento.`); setRevision(value => value + 1)
           })}>{busy === 'reintentar' ? 'Solicitando…' : 'Reintentar correos fallidos'}</button></div>
-        <div className="usuarios-table-wrap"><table><caption>Resultado por usuario</caption><thead><tr><th>Fila</th><th>ITEM</th><th>Cédula o código</th><th>Nombres</th><th>Apellidos</th><th>Cargo</th><th>Correo</th><th>Rol</th><th>Cuenta</th><th>Correo de activación</th><th>Intentos</th></tr></thead><tbody>{lote.filas.map(row => <tr key={row.usuarioId}><td>{row.fila}</td><td>{row.item ?? "No registrado"}</td><td>{row.cedulaOCodigo ?? "No registrado"}</td><td>{row.nombres ?? row.nombre}</td><td>{row.apellidos ?? "No registrado"}</td><td>{row.cargo ?? "No registrado"}</td><td>{row.correoInstitucional}</td><td>{row.rol}</td><td>{CUENTAS[row.estadoUsuario] ?? row.estadoUsuario}</td><td><span className={`usuarios-status usuarios-status--${row.estadoCorreo.toLowerCase()}`}>{CORREOS[row.estadoCorreo] ?? row.estadoCorreo}</span></td><td>{row.intentos}</td></tr>)}</tbody></table></div>
+        <div className="usuarios-table-wrap"><table><caption>Resultado por usuario</caption><thead><tr><th>Fila</th><th>ITEM</th><th>Cédula o código</th><th>Nombres</th><th>Apellidos</th><th>Cargo</th><th>Correo</th><th>Rol</th><th>Cuenta</th><th>Correo de activación</th><th>Intentos</th></tr></thead><tbody>{usuariosPaginados.elementos.map(row => <tr key={row.usuarioId}><td>{row.fila}</td><td>{row.item ?? "No registrado"}</td><td>{row.cedulaOCodigo ?? "No registrado"}</td><td>{row.nombres ?? row.nombre}</td><td>{row.apellidos ?? "No registrado"}</td><td>{row.cargo ?? "No registrado"}</td><td>{row.correoInstitucional}</td><td>{row.rol}</td><td>{CUENTAS[row.estadoUsuario] ?? row.estadoUsuario}</td><td><span className={`usuarios-status usuarios-status--${row.estadoCorreo.toLowerCase()}`}>{CORREOS[row.estadoCorreo] ?? row.estadoCorreo}</span></td><td>{row.intentos}</td></tr>)}</tbody></table></div>
+        <Paginacion paginacion={usuariosPaginados} etiqueta="Paginación de resultados de usuarios" />
       </>}
       {!loteId && <p>Al crear cuentas aparecerá aquí el resultado. También puedes consultar una importación por su número.</p>}
       {loteId && error && <button className="usuarios-button usuarios-button--secondary" onClick={() => { setLote(null); setError(''); setRevision(value => value + 1) }}>Volver a consultar</button>}

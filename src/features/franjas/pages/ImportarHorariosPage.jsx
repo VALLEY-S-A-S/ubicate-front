@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { descargarPlantilla, importarFranjas, validarArchivoFranjas } from '../services/franjasImportApi.js'
 import ImportarHorariosIlustracion from '../components/ImportarHorariosIlustracion.jsx'
 import VistazoHorarios from '../components/VistazoHorarios.jsx'
+import Paginacion from '../../../shared/components/Paginacion.jsx'
+import { usePaginacion } from '../../../shared/hooks/usePaginacion.js'
 import '../styles/importarHorarios.css'
 
 function formatoTamano(bytes) {
@@ -19,6 +21,9 @@ export default function ImportarHorariosPage({ token }) {
   const [busy, setBusy] = useState('')
   const [arrastrando, setArrastrando] = useState(false)
   const [vistazoRevision, setVistazoRevision] = useState(0)
+  const erroresPaginados = usePaginacion(errores, errores)
+  const omitidasPaginadas = usePaginacion(resultado?.detalleFilasOmitidas, resultado)
+  const colisionesPaginadas = usePaginacion(resultado?.detalleColisiones, resultado)
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -35,6 +40,7 @@ export default function ImportarHorariosPage({ token }) {
     setBusy(tipo)
     setError('')
     setErrores([])
+    if (tipo === 'importar') setResultado(null)
     try {
       await operation()
     } catch (failure) {
@@ -138,6 +144,20 @@ export default function ImportarHorariosPage({ token }) {
     ['Sin salón (pendientes)', 'sinSalon'],
     ['Virtuales', 'virtuales'],
     ['Filas omitidas', 'filasOmitidas'],
+  ]
+  const detalles = [
+    {
+      id: 'omitidas',
+      titulo: 'Filas omitidas',
+      descripcion: 'Filas omitidas porque no pueden formar una clase (sin docente o con horario incoherente). Corrige esos renglones y vuelve a importar para incluirlos.',
+      paginacion: omitidasPaginadas,
+    },
+    {
+      id: 'colisiones',
+      titulo: 'Colisiones de salón',
+      descripcion: 'Clases cargadas sin salón por un cruce de aula, día y horario. Resuélvelas en el panel de asignaciones.',
+      paginacion: colisionesPaginadas,
+    },
   ]
 
   const idAyuda = 'horarios-archivo-ayuda'
@@ -336,47 +356,51 @@ export default function ImportarHorariosPage({ token }) {
             {resultado.sinSalon ?? 0} franja(s) sin salón quedaron pendientes de
             asignar en el panel de asignaciones.
           </p>
-          {(resultado.detalleFilasOmitidas ?? []).length > 0 && (
-            <p>
-              Filas omitidas porque no pueden formar una clase (sin docente o con
-              horario incoherente):{' '}
-              {resultado.detalleFilasOmitidas.join(', ')}. Corrige esos renglones
-              y vuelve a importar para incluirlos.
-            </p>
-          )}
-          {(resultado.detalleColisiones ?? []).length > 0 && (
-            <p>
-              Clases cargadas sin salón porque el libro ya asignaba esa aula en
-              ese día y horario (filas{' '}
-              {resultado.detalleColisiones.join(', ')}). Resuélvelas en el panel
-              de asignaciones.
-            </p>
-          )}
         </div>
       )}
 
+      {resultado && detalles.filter(detalle => detalle.paginacion.total > 0).map(detalle => (
+        <section key={detalle.id} className="horarios-card horarios-detalle" aria-labelledby={`horarios-${detalle.id}`}>
+          <h2 id={`horarios-${detalle.id}`}>{detalle.titulo}</h2>
+          <p>{detalle.descripcion}</p>
+          <div className="horarios-table-wrap">
+            <table>
+              <caption>{detalle.titulo}: filas del archivo</caption>
+              <thead><tr><th>Fila del Excel</th></tr></thead>
+              <tbody>
+                {detalle.paginacion.elementos.map((fila, index) => <tr key={`${fila}-${index}`}><td>{fila}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+          <Paginacion paginacion={detalle.paginacion} etiqueta={`Paginación de ${detalle.titulo.toLowerCase()}`} />
+        </section>
+      ))}
+
       {errores.length > 0 && (
-        <div className="horarios-table-wrap">
-          <table>
-            <caption>Errores del archivo: corrige las filas y vuelve a importar.</caption>
-            <thead>
-              <tr>
-                <th>Fila</th>
-                <th>Campo</th>
-                <th>Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {errores.map((item, index) => (
-                <tr key={index}>
-                  <td>{item.fila === 0 || item.fila === 1 ? 'Archivo' : item.fila}</td>
-                  <td>{item.campo}</td>
-                  <td>{item.mensaje}</td>
+        <>
+          <div className="horarios-table-wrap">
+            <table>
+              <caption>Errores del archivo: corrige las filas y vuelve a importar.</caption>
+              <thead>
+                <tr>
+                  <th>Fila</th>
+                  <th>Campo</th>
+                  <th>Detalle</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {erroresPaginados.elementos.map((item, index) => (
+                  <tr key={index}>
+                    <td>{item.fila === 0 || item.fila === 1 ? 'Archivo' : item.fila}</td>
+                    <td>{item.campo}</td>
+                    <td>{item.mensaje}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Paginacion paginacion={erroresPaginados} etiqueta="Paginación de errores de horarios" />
+        </>
       )}
 
       <VistazoHorarios key={vistazoRevision} />
