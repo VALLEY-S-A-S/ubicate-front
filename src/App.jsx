@@ -3,6 +3,7 @@ import LoginPage from './features/auth/pages/LoginPage'
 import RegisterPage from './features/auth/pages/RegisterPage'
 import VerifyEmailPage from './features/auth/pages/VerifyEmailPage'
 import ActivatePage from './features/auth/pages/ActivatePage'
+import ResetPasswordPage from './features/auth/pages/ResetPasswordPage'
 import DashboardPage from './features/auth/pages/DashboardPage'
 import { bootstrapStatus, isAdminRole, logout, me } from './features/auth/services/authApi'
 import { clearSession, getSession, saveSession, subscribeSessionChanges } from './features/auth/services/session'
@@ -21,7 +22,7 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const route = location.path
   const token = session?.token
-  const publicAccountRoute = route === '/activar-cuenta' || route === '/verificar-correo'
+  const publicAccountRoute = route === '/activar-cuenta' || route === '/verificar-correo' || route === '/recuperar'
 
   useEffect(() => {
     const changed = () => { setLocation(parseRoute(window.location.hash)); setPending(getPendingVerification()) }
@@ -83,7 +84,7 @@ export default function App() {
   }, [token, publicAccountRoute])
 
   useEffect(() => {
-    const titles = { '/login': 'Iniciar sesión', '/registro': 'Configuración inicial', '/verificar-correo': 'Solicitar enlace', '/activar-cuenta': 'Activar cuenta' }
+    const titles = { '/login': 'Iniciar sesión', '/registro': 'Configuración inicial', '/verificar-correo': 'Solicitar enlace', '/activar-cuenta': 'Activar cuenta', '/recuperar': 'Recuperar contraseña' }
     document.title = `Ubícate | ${isDashboardRoute(route) ? 'Administración' : titles[route]}`
     document.querySelector('main [tabindex="-1"]')?.focus()
     window.scrollTo(0, 0)
@@ -109,6 +110,7 @@ export default function App() {
 
   // Activación y reenvío sirven a todos los roles, incluso con otra sesión abierta.
   if (route === '/activar-cuenta') return <ActivatePage key={location.token ?? 'missing'} token={location.token} />
+  if (route === '/recuperar') return <ResetPasswordPage key={location.token ?? 'missing'} token={location.token} />
   if (route === '/verificar-correo') return <VerifyEmailPage key={pending?.email ?? 'missing'} pending={pending} onEmail={verification} />
   if (session && sessionStatus !== 'ready') return (
     <main className="session-screen"><section className="session-card" aria-live="polite">
