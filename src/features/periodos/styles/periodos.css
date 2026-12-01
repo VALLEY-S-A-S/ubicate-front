@@ -1,0 +1,189 @@
+.periodos-page {
+  display: grid;
+  gap: 20px;
+  color: #172033;
+}
+
+.periodos-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.periodos-header h2 {
+  margin: 4px 0 6px;
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.03em;
+}
+
+.periodos-header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.periodos-card {
+  overflow: hidden;
+  border: 1px solid #e5e9f0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.05);
+}
+
+.periodos-table-wrap {
+  overflow-x: auto;
+}
+
+.periodos-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.periodos-table th,
+.periodos-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef2f7;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.periodos-table th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.periodos-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.periodos-badge {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.periodos-badge--activo {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.periodos-acciones {
+  display: flex;
+  gap: 8px;
+}
+
+.periodos-acciones button {
+  border: 0;
+  background: transparent;
+  color: #9f1d20;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+
+.periodos-acciones .periodos-danger {
+  color: #b91c1c;
+}
+
+.periodos-btn {
+  border: 1px solid #dbe1ea;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  padding: 10px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.periodos-btn--primary {
+  border-color: #9f1d20;
+  background: #9f1d20;
+  color: #fff;
+}
+
+.periodos-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.periodos-aviso,
+.periodos-error,
+.periodos-empty {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.periodos-aviso {
+  background: #ecfdf5;
+  color: #166534;
+}
+
+.periodos-error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.periodos-empty {
+  padding: 28px;
+  color: #64748b;
+  text-align: center;
+}
+
+.periodos-modal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 50;
+}
+
+.periodos-modal__content {
+  display: grid;
+  gap: 14px;
+  width: min(440px, 100%);
+  padding: 24px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.3);
+}
+
+.periodos-modal__content h3 {
+  margin: 0 0 4px;
+}
+
+.periodos-modal__content label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.periodos-modal__content input {
+  width: 100%;
+  border: 1px solid #dbe1ea;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.periodos-modal__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
