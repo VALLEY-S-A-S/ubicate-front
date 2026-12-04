@@ -290,7 +290,7 @@ const DashboardPage = ({ onLogout, onRequestLogout, session, route }) => {
                 onLogout={onLogout}
               />
             ) : isCatalogo ? (
-              <CatalogoPage token={session?.token} />
+              <CatalogoPage token={session?.token} onLogout={onLogout} />
             ) : isReportes ? (
               <ReportesPage token={session?.token} sedeId={session?.user?.sedeId} rol={session?.user?.rol} />
             ) : isAuditoria ? (

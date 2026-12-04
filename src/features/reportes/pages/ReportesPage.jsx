@@ -5,12 +5,14 @@ import ReportesTabla from '../components/ReportesTabla.jsx'
 import { ReporteIcon } from '../components/reportesIconos.jsx'
 import { isAdminRole } from '../../auth/services/authApi.js'
 import {
+  asignarUnidadReporte,
   completarReporte,
   listarBloques,
   listarEspacios,
   listarPisos,
   listarReportes,
   listarTiposAnomalia,
+  listarUnidades,
   obtenerEvidencia,
   obtenerReporte,
 } from '../services/reportesApi.js'
@@ -41,11 +43,17 @@ export default function ReportesPage({ token, sedeId, rol }) {
   const [detalleError, setDetalleError] = useState('')
   const [completando, setCompletando] = useState(false)
   const [completarError, setCompletarError] = useState('')
+  const [unidades, setUnidades] = useState([])
+  const [unidadesCargando, setUnidadesCargando] = useState(false)
+  const [unidadesError, setUnidadesError] = useState('')
+  const [asignandoUnidad, setAsignandoUnidad] = useState(false)
+  const [asignarUnidadError, setAsignarUnidadError] = useState('')
   const [evidencias, setEvidencias] = useState([])
   const [evidenciaCargando, setEvidenciaCargando] = useState(false)
   const [evidenciaError, setEvidenciaError] = useState('')
   const detalleAbortRef = useRef(null)
   const evidenciaAbortRef = useRef(null)
+  const unidadesAbortRef = useRef(null)
   const urlsEvidenciaRef = useRef([])
 
   useEffect(() => {
@@ -136,6 +144,7 @@ export default function ReportesPage({ token, sedeId, rol }) {
   useEffect(() => () => {
     detalleAbortRef.current?.abort()
     evidenciaAbortRef.current?.abort()
+    unidadesAbortRef.current?.abort()
     urlsEvidenciaRef.current.forEach((url) => URL.revokeObjectURL(url))
   }, [])
 
@@ -171,14 +180,44 @@ export default function ReportesPage({ token, sedeId, rol }) {
     }
   }, [token, liberarEvidencias])
 
+  const cargarUnidades = useCallback(async (espacioId) => {
+    unidadesAbortRef.current?.abort()
+    if (!espacioId) {
+      setUnidades([])
+      setUnidadesCargando(false)
+      setUnidadesError('')
+      return
+    }
+    const controller = new AbortController()
+    unidadesAbortRef.current = controller
+    setUnidadesCargando(true)
+    setUnidadesError('')
+    try {
+      const lista = await listarUnidades(espacioId, token, controller.signal)
+      if (controller.signal.aborted) return
+      setUnidades(Array.isArray(lista) ? lista : [])
+    } catch (fallo) {
+      if (fallo.name === 'AbortError') return
+      setUnidades([])
+      setUnidadesError(fallo.message || 'No se pudieron cargar las unidades del espacio.')
+    } finally {
+      if (!controller.signal.aborted) setUnidadesCargando(false)
+    }
+  }, [token])
+
   const abrirDetalle = useCallback(async (reporte) => {
     detalleAbortRef.current?.abort()
     evidenciaAbortRef.current?.abort()
+    unidadesAbortRef.current?.abort()
     liberarEvidencias()
     setDetalle(reporte)
     setDetalleCargando(true)
     setDetalleError('')
     setCompletarError('')
+    setAsignarUnidadError('')
+    setUnidades([])
+    setUnidadesError('')
+    setUnidadesCargando(false)
     setEvidenciaError('')
     setEvidenciaCargando(Boolean(reporte?.tieneEvidencia))
     const controller = new AbortController()
@@ -187,6 +226,7 @@ export default function ReportesPage({ token, sedeId, rol }) {
       const completo = await obtenerReporte(reporte.id, token, controller.signal)
       if (controller.signal.aborted) return
       setDetalle(completo)
+      if (puedeCompletar && completo?.espacioId) cargarUnidades(completo.espacioId)
       if (completo?.tieneEvidencia) {
         await cargarEvidencias(completo.id, completo.evidencias ?? [])
       } else {
@@ -200,16 +240,22 @@ export default function ReportesPage({ token, sedeId, rol }) {
     } finally {
       if (!controller.signal.aborted) setDetalleCargando(false)
     }
-  }, [token, cargarEvidencias, liberarEvidencias])
+  }, [token, cargarEvidencias, cargarUnidades, liberarEvidencias, puedeCompletar])
 
   const cerrarDetalle = useCallback(() => {
     detalleAbortRef.current?.abort()
     evidenciaAbortRef.current?.abort()
+    unidadesAbortRef.current?.abort()
     liberarEvidencias()
     setDetalle(null)
     setDetalleCargando(false)
     setDetalleError('')
     setCompletarError('')
+    setUnidades([])
+    setUnidadesCargando(false)
+    setUnidadesError('')
+    setAsignandoUnidad(false)
+    setAsignarUnidadError('')
     setEvidenciaCargando(false)
     setEvidenciaError('')
   }, [liberarEvidencias])
@@ -234,6 +280,32 @@ export default function ReportesPage({ token, sedeId, rol }) {
       setCompletando(false)
     }
   }, [abrirDetalle, completando, detalleId, token])
+
+  const asignarUnidadDetalle = useCallback(async (unidadId) => {
+    if (!detalleId || asignandoUnidad) return
+    setAsignandoUnidad(true)
+    setAsignarUnidadError('')
+    try {
+      const actualizado = await asignarUnidadReporte(detalleId, unidadId, token)
+      const unidadActualizada = {
+        unidadId: actualizado?.unidadId ?? null,
+        unidadCodigo: actualizado?.unidadCodigo ?? null,
+      }
+      setDetalle((anterior) => (anterior ? { ...anterior, ...unidadActualizada } : anterior))
+      setDatos((previos) => ({
+        ...previos,
+        content: previos.content.map((reporte) =>
+          reporte.id === detalleId ? { ...reporte, ...unidadActualizada } : reporte,
+        ),
+      }))
+    } catch (fallo) {
+      if (fallo.name !== 'AbortError') {
+        setAsignarUnidadError(fallo.message || 'No se pudo asignar la unidad al reporte.')
+      }
+    } finally {
+      setAsignandoUnidad(false)
+    }
+  }, [asignandoUnidad, detalleId, token])
 
   function buscar() {
     setAplicados({ ...filtros })
@@ -356,6 +428,13 @@ export default function ReportesPage({ token, sedeId, rol }) {
           puedeCompletar={puedeCompletar}
           completando={completando}
           completarError={completarError}
+          unidades={unidades}
+          unidadesCargando={unidadesCargando}
+          unidadesError={unidadesError}
+          asignandoUnidad={asignandoUnidad}
+          asignarUnidadError={asignarUnidadError}
+          onAsignarUnidad={asignarUnidadDetalle}
+          onReintentarUnidades={() => cargarUnidades(detalle?.espacioId)}
           onCompletar={completarDetalle}
           onCerrar={cerrarDetalle}
           onReintentar={() => abrirDetalle(detalle)}

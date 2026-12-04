@@ -715,6 +715,64 @@
   white-space: pre-wrap;
 }
 
+.reportes-modal__unidad {
+  margin-top: 12px;
+  padding: 15px;
+  border: 1px solid #edf1f6;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.reportes-modal__unidad-actual {
+  margin: 0 0 10px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.reportes-modal__unidad-actual strong {
+  color: #1e293b;
+}
+
+.reportes-modal__unidad-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.reportes-modal__unidad-form .reportes-campo {
+  flex: 1 1 240px;
+}
+
+.reportes-modal__unidad-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reportes-modal__unidad-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.reportes-modal__unidad-error p {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.reportes-modal__unidad-vacia {
+  margin: 9px 0 0;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.reportes-modal__unidad .reportes-modal__error {
+  margin-top: 9px;
+}
+
 .reportes-evidencia {
   margin-top: 9px;
 }
