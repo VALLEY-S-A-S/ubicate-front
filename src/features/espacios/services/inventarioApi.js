@@ -5,29 +5,63 @@ export function buscarCatalogo(q, token) {
   return apiRequest(`/api/catalogo/elementos${qs}`, { token })
 }
 
+// Resumen por tipo de elemento: cada cantidad es el conteo de unidades.
 export function listarInventario(espacioId, token) {
   return apiRequest(`/api/espacios/${espacioId}/inventario`, { token })
 }
 
-export function agregarInventario(espacioId, elementoId, cantidad, token) {
-  return apiRequest(`/api/espacios/${espacioId}/inventario`, {
+export function listarUnidades(espacioId, token) {
+  return apiRequest(`/api/espacios/${espacioId}/unidades`, { token })
+}
+
+export function crearUnidad(espacioId, { codigo, elementoId }, token) {
+  return apiRequest(`/api/espacios/${espacioId}/unidades`, {
     method: 'POST',
-    body: { elementoId, cantidad },
+    body: { codigo, elementoId },
     token,
   })
 }
 
-export function actualizarCantidad(espacioId, elementoId, cantidad, token) {
-  return apiRequest(`/api/espacios/${espacioId}/inventario/${elementoId}`, {
+export function editarUnidad(id, { codigo, elementoId, espacioId }, token) {
+  return apiRequest(`/api/unidades/${id}`, {
     method: 'PUT',
-    body: { cantidad },
+    body: { codigo, elementoId, espacioId },
     token,
   })
 }
 
-export function retirarInventario(espacioId, elementoId, token) {
-  return apiRequest(`/api/espacios/${espacioId}/inventario/${elementoId}`, {
-    method: 'DELETE',
+export function cambiarEstadoUnidad(id, { activo, nota }, token) {
+  return apiRequest(`/api/unidades/${id}/estado`, {
+    method: 'PATCH',
+    body: { activo, nota },
     token,
   })
+}
+
+export function listarTodasUnidades(token) {
+  return apiRequest('/api/unidades', { token })
+}
+
+export function importPreview(archivo, token) {
+  const body = new FormData()
+  body.append('archivo', archivo)
+  return apiRequest('/api/unidades/importar/preview', { method: 'POST', body, token })
+}
+
+export function importAplicar(archivo, token) {
+  const body = new FormData()
+  body.append('archivo', archivo)
+  return apiRequest('/api/unidades/importar/aplicar', { method: 'POST', body, token })
+}
+
+export function descargarPlantilla(token) {
+  return apiRequest('/api/unidades/plantilla', { token, responseType: 'blob' })
+}
+
+export function validarArchivoUnidades(archivo) {
+  if (!archivo) return 'Selecciona un archivo Excel.'
+  if (!/\.xlsx$/i.test(archivo.name)) return 'Solo se permiten archivos .xlsx.'
+  if (!archivo.size) return 'El archivo está vacío.'
+  if (archivo.size > 5 * 1024 * 1024) return 'El archivo supera 5 MiB.'
+  return ''
 }

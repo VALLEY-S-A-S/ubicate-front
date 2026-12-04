@@ -20,6 +20,13 @@ export default function ReporteDetalleModal({
   puedeCompletar = false,
   completando = false,
   completarError = '',
+  unidades = [],
+  unidadesCargando = false,
+  unidadesError = '',
+  asignandoUnidad = false,
+  asignarUnidadError = '',
+  onAsignarUnidad,
+  onReintentarUnidades,
   onCompletar,
   onCerrar,
   onReintentar,
@@ -29,6 +36,7 @@ export default function ReporteDetalleModal({
   const [confirmando, setConfirmando] = useState(false)
   const [indiceEvidencia, setIndiceEvidencia] = useState(0)
   const [visorAbierto, setVisorAbierto] = useState(false)
+  const [seleccionUnidad, setSeleccionUnidad] = useState({ origen: null, valor: '' })
 
   useEffect(() => {
     const anterior = document.body.style.overflow
@@ -61,6 +69,12 @@ export default function ReporteDetalleModal({
   const puedeCerrarReporte = Boolean(
     puedeCompletar && onCompletar && claseEstado(reporte.estado) === 'pendiente' && !cargando && !error,
   )
+  const unidadActual = reporte.unidadId ? String(reporte.unidadId) : ''
+  const claveUnidad = `${reporte.id}:${reporte.unidadId ?? ''}`
+  const unidadSeleccionada =
+    seleccionUnidad.origen === claveUnidad ? seleccionUnidad.valor : unidadActual
+  const puedeEditarUnidad = Boolean(puedeCompletar && onAsignarUnidad)
+  const sinCambiosUnidad = unidadSeleccionada === unidadActual
 
   return (
     <div
@@ -221,6 +235,93 @@ export default function ReporteDetalleModal({
                   )}
                 </section>
               </div>
+
+              {puedeEditarUnidad && (
+                <section className="reportes-modal__unidad">
+                  <span className="reportes-modal__etiqueta">
+                    <ReporteIcon nombre="monitor" size={16} />
+                    Unidad afectada
+                  </span>
+                  <p className="reportes-modal__unidad-actual">
+                    {reporte.unidadCodigo ? (
+                      <>
+                        Unidad asignada: <strong>{reporte.unidadCodigo}</strong>
+                      </>
+                    ) : (
+                      'Sin unidad asignada.'
+                    )}
+                  </p>
+
+                  {unidadesError ? (
+                    <div className="reportes-modal__unidad-error" role="alert">
+                      <p>{unidadesError}</p>
+                      {onReintentarUnidades && (
+                        <button
+                          type="button"
+                          className="reportes-boton reportes-boton--secundario"
+                          onClick={onReintentarUnidades}
+                        >
+                          Reintentar
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="reportes-modal__unidad-form">
+                      <label className="reportes-campo">
+                        <span>Unidad del espacio</span>
+                        <select
+                          value={unidadSeleccionada}
+                          onChange={(event) =>
+                            setSeleccionUnidad({ origen: claveUnidad, valor: event.target.value })
+                          }
+                          disabled={unidadesCargando || asignandoUnidad}
+                        >
+                          <option value="">Sin unidad asignada</option>
+                          {unidades.map((unidad) => (
+                            <option key={unidad.unidadId} value={String(unidad.unidadId)}>
+                              {unidad.codigo}
+                              {unidad.elementoNombre ? ` · ${unidad.elementoNombre}` : ''}
+                              {unidad.categoriaNombre ? ` · ${unidad.categoriaNombre}` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <div className="reportes-modal__unidad-acciones">
+                        <button
+                          type="button"
+                          className="reportes-boton reportes-boton--primario"
+                          onClick={() => onAsignarUnidad(unidadSeleccionada ? Number(unidadSeleccionada) : null)}
+                          disabled={unidadesCargando || asignandoUnidad || sinCambiosUnidad}
+                        >
+                          {asignandoUnidad ? 'Guardando...' : 'Guardar unidad'}
+                        </button>
+                        {unidadActual && (
+                          <button
+                            type="button"
+                            className="reportes-boton reportes-boton--secundario"
+                            onClick={() => onAsignarUnidad(null)}
+                            disabled={unidadesCargando || asignandoUnidad}
+                          >
+                            Quitar unidad
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {unidadesCargando && (
+                    <p className="reportes-modal__cargando">Cargando unidades del espacio...</p>
+                  )}
+                  {!unidadesCargando && !unidades.length && !unidadesError && (
+                    <p className="reportes-modal__unidad-vacia">Este espacio no tiene unidades registradas.</p>
+                  )}
+                  {asignarUnidadError && (
+                    <p className="reportes-modal__error" role="alert">
+                      {asignarUnidadError}
+                    </p>
+                  )}
+                </section>
+              )}
 
               <section className="reportes-modal__descripcion">
                 <span className="reportes-modal__etiqueta">
