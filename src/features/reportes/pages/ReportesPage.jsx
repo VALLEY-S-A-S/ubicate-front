@@ -4,6 +4,7 @@ import ReportesFiltros from '../components/ReportesFiltros.jsx'
 import ReportesTabla from '../components/ReportesTabla.jsx'
 import { ReporteIcon } from '../components/reportesIconos.jsx'
 import { isAdminRole } from '../../auth/services/authApi.js'
+import Paginacion from '../../../shared/components/Paginacion.jsx'
 import {
   asignarUnidadReporte,
   completarReporte,
@@ -334,10 +335,6 @@ export default function ReportesPage({ token, sedeId, rol }) {
             evidencia adjunta.{puedeCompletar ? ' También puedes marcar reportes pendientes como completados.' : ''}
           </p>
         </div>
-        <span className="reportes-cabecera__solo-lectura">
-          <ReporteIcon nombre="info" size={16} />
-          {puedeCompletar ? 'Historial y atención' : 'Solo lectura'}
-        </span>
       </header>
 
       <ReportesFiltros
@@ -363,11 +360,6 @@ export default function ReportesPage({ token, sedeId, rol }) {
               {totalElementos === 0 ? 'Sin resultados' : `${totalElementos} reporte${totalElementos === 1 ? '' : 's'} encontrado${totalElementos === 1 ? '' : 's'}`}
             </p>
           </div>
-          {totalElementos > 0 && (
-            <span className="reportes-panel__contador">
-              {inicio}–{fin} de {totalElementos}
-            </span>
-          )}
         </div>
 
         {error ? (
@@ -390,30 +382,18 @@ export default function ReportesPage({ token, sedeId, rol }) {
           <ReportesTabla reportes={datos.content} onAbrir={abrirDetalle} onLimpiar={limpiar} />
         )}
 
-        {!error && totalPaginas > 1 && (
-          <nav className="reportes-paginacion" aria-label="Paginación de reportes">
-            <button
-              type="button"
-              className="reportes-paginacion__boton"
-              onClick={() => setPagina((valor) => Math.max(0, valor - 1))}
-              disabled={pagina === 0 || cargando}
-            >
-              <ReporteIcon nombre="chevronIzquierda" size={17} />
-              Anterior
-            </button>
-            <span>
-              Página {pagina + 1} de {totalPaginas}
-            </span>
-            <button
-              type="button"
-              className="reportes-paginacion__boton"
-              onClick={() => setPagina((valor) => Math.min(totalPaginas - 1, valor + 1))}
-              disabled={pagina >= totalPaginas - 1 || cargando}
-            >
-              Siguiente
-              <ReporteIcon nombre="chevronDerecha" size={17} />
-            </button>
-          </nav>
+        {!error && !cargando && (
+          <div className="reportes-paginacion-wrap">
+            <Paginacion
+              pagina={pagina}
+              total={totalElementos}
+              totalPaginas={totalPaginas}
+              inicio={inicio}
+              fin={fin}
+              onChange={setPagina}
+              etiqueta="Paginación de reportes"
+            />
+          </div>
         )}
       </div>
 
