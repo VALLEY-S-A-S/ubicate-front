@@ -108,9 +108,6 @@ export default function BloqueDetalle({ bloque, resumen, vacio, onEdit, iconos =
                       ? `${conteo ?? 0} ${(conteo ?? 0) === 1 ? 'espacio' : 'espacios'}`
                       : '—'}
                   </span>
-                  <span className="bloques-list__chevron">
-                    <BloquesIcono nombre="chevronDerecha" />
-                  </span>
                 </li>
               )
             })}

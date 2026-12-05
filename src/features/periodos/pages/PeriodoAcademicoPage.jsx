@@ -25,6 +25,7 @@ export default function PeriodoAcademicoPage({ token }) {
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState('')
 
+
   const cargar = async () => {
     setLoading(true)
     setError('')
@@ -115,6 +116,15 @@ export default function PeriodoAcademicoPage({ token }) {
       {error && <p className="periodos-error" role="alert">{error}</p>}
 
       <section className="periodos-card">
+        <div className="periodos-card__head">
+          <div>
+            <h3 className="periodos-card__titulo">Periodos registrados</h3>
+            <p className="periodos-card__detalle">
+              {loading ? 'Cargando información...' : `${periodos.length} ${periodos.length === 1 ? 'periodo registrado' : 'periodos registrados'}`}
+            </p>
+          </div>
+        </div>
+
         {loading ? (
           <p className="periodos-empty">Cargando periodos…</p>
         ) : periodos.length === 0 ? (
@@ -134,7 +144,7 @@ export default function PeriodoAcademicoPage({ token }) {
               <tbody>
                 {periodos.map((periodo) => (
                   <tr key={periodo.id}>
-                    <td><strong>{periodo.nombre}</strong></td>
+                    <td className="periodos-table__nombre">{periodo.nombre}</td>
                     <td>{formatearFecha(periodo.fechaInicio)}</td>
                     <td>{formatearFecha(periodo.fechaFin)}</td>
                     <td>
@@ -145,11 +155,15 @@ export default function PeriodoAcademicoPage({ token }) {
                     <td>
                       <div className="periodos-acciones">
                         {!periodo.activo && (
-                          <button type="button" onClick={() => activar(periodo)}>Activar</button>
+                          <button type="button" className="periodos-action" onClick={() => activar(periodo)}>
+                            Activar
+                          </button>
                         )}
-                        <button type="button" onClick={() => abrirEditar(periodo)}>Editar</button>
+                        <button type="button" className="periodos-action" onClick={() => abrirEditar(periodo)}>
+                          Editar
+                        </button>
                         {!periodo.activo && (
-                          <button type="button" className="periodos-danger" onClick={() => eliminar(periodo)}>
+                          <button type="button" className="periodos-action periodos-action--danger" onClick={() => eliminar(periodo)}>
                             Eliminar
                           </button>
                         )}

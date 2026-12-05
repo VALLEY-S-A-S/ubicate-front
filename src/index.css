@@ -147,6 +147,11 @@ button {
   border-right: 1px solid #E5E7EB;
   flex-shrink: 0;
   padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100svh;
+  overflow-y: auto;
 }
 
 .sidebar-header {

@@ -3,6 +3,7 @@ import '../styles/auditoria.css'
 import { listarAuditoriaReservas, exportarAuditoriaReservas } from '../services/auditoriaApi'
 import { listarBloques } from '../../espacios/services/bloquesApi'
 import { listarTiposEspacio, listarPisos } from '../../espacios/services/espaciosApi'
+import Paginacion from '../../../shared/components/Paginacion.jsx'
 
 const TIPOS_EVENTO = [['CREADA', 'Creada'], ['CANCELADA', 'Cancelada'], ['LIBERADA', 'Liberada']]
 const SITUACIONES = [
@@ -114,13 +115,16 @@ export default function AuditoriaPage({ token }) {
 
   const rows = data.content ?? []
   const totalPaginas = Math.max(1, data.totalPages ?? 1)
+  const totalElementos = data.totalElements ?? 0
+  const inicio = totalElementos === 0 ? 0 : page * POR_PAGINA + 1
+  const fin = Math.min((page + 1) * POR_PAGINA, totalElementos)
 
   return (
     <section className="auditoria-page">
       <header className="auditoria-header">
         <p className="page-eyebrow">Auditoría y trazabilidad</p>
         <h2 className="auditoria-titulo">Historial de reservas</h2>
-        <p className="auditoria-sub">Consulta el historial completo de uso de espacios a lo largo del tiempo. Solo lectura.</p>
+        <p className="auditoria-sub">Consulta el historial completo de uso de espacios a lo largo del tiempo.</p>
       </header>
 
       <div className="auditoria-filtros">
@@ -188,12 +192,18 @@ export default function AuditoriaPage({ token }) {
 
       <div className="auditoria-card">
         <div className="auditoria-card__head">
-          <span className="auditoria-count">{data.totalElements ?? 0} <span>eventos</span></span>
+          <div className="auditoria-card__head-info">
+            <p className="auditoria-card__titulo">Registro de eventos</p>
+            <p className="auditoria-card__detalle">
+              {totalElementos === 0
+                ? 'Sin eventos para los filtros seleccionados'
+                : `${totalElementos} ${totalElementos === 1 ? 'evento encontrado' : 'eventos encontrados'}`}
+            </p>
+          </div>
           <div className="auditoria-card__head-actions">
             <button type="button" className="auditoria-btn auditoria-btn--export" onClick={exportar} disabled={exportando}>
               {exportando ? 'Exportando…' : 'Exportar a Excel'}
             </button>
-            <span className="auditoria-readonly">Solo lectura</span>
           </div>
         </div>
 
@@ -227,7 +237,7 @@ export default function AuditoriaPage({ token }) {
                   const ubic = [ev.torre, ev.piso != null ? `Piso ${ev.piso}` : null].filter(Boolean).join(' · ')
                   return (
                     <tr key={ev.eventoId}>
-                      <td className="aud-id">#{ev.reservaId}</td>
+                      <td className="aud-id">{ev.reservaId}</td>
                       <td><span className="aud-chip">{EVENTO_LABEL[ev.tipoEvento] ?? ev.tipoEvento}</span></td>
                       <td>
                         <div className="aud-resp">{ev.responsableNombre}</div>
@@ -251,13 +261,17 @@ export default function AuditoriaPage({ token }) {
           </div>
         ))}
 
-        {status === 'ready' && rows.length > 0 && totalPaginas > 1 && (
-          <div className="auditoria-pager">
-            <span>Página {page + 1} de {totalPaginas}</span>
-            <div className="auditoria-pager__btns">
-              <button type="button" className="auditoria-btn" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Anterior</button>
-              <button type="button" className="auditoria-btn" disabled={page >= totalPaginas - 1} onClick={() => setPage((p) => p + 1)}>Siguiente</button>
-            </div>
+        {status === 'ready' && (
+          <div className="auditoria-paginacion">
+            <Paginacion
+              pagina={page}
+              total={totalElementos}
+              totalPaginas={totalPaginas}
+              inicio={inicio}
+              fin={fin}
+              onChange={setPage}
+              etiqueta="Paginación de auditoría"
+            />
           </div>
         )}
       </div>

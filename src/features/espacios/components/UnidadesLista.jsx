@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { listarTodasUnidades } from '../services/inventarioApi'
 import { CategoriaBadge } from './categoriaElementoVisual'
-
-const POR_PAGINA = 10
+import Paginacion from '../../../shared/components/Paginacion.jsx'
+import { usePaginacion } from '../../../shared/hooks/usePaginacion.js'
 
 export default function UnidadesLista({ token, onLogout, recarga = 0 }) {
   const [unidades, setUnidades] = useState([])
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [filtro, setFiltro] = useState('')
-  const [pagina, setPagina] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -35,10 +34,6 @@ export default function UnidadesLista({ token, onLogout, recarga = 0 }) {
     }
   }, [token, onLogout, recarga])
 
-  useEffect(() => {
-    setPagina(0)
-  }, [filtro])
-
   const texto = filtro.trim().toLowerCase()
   const visibles = unidades.filter((u) => {
     if (!texto) return true
@@ -46,9 +41,7 @@ export default function UnidadesLista({ token, onLogout, recarga = 0 }) {
     return [u.codigo, u.elementoNombre, u.categoriaNombre, u.espacioCodigo, u.espacioNombre, estadoTexto]
       .some((v) => String(v ?? '').toLowerCase().includes(texto))
   })
-  const totalPaginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA))
-  const paginaActual = Math.min(pagina, totalPaginas - 1)
-  const pageItems = visibles.slice(paginaActual * POR_PAGINA, paginaActual * POR_PAGINA + POR_PAGINA)
+  const paginacion = usePaginacion(visibles, filtro)
 
   return (
     <div className="catalogo-panel">
@@ -83,7 +76,7 @@ export default function UnidadesLista({ token, onLogout, recarga = 0 }) {
               </tr>
             </thead>
             <tbody>
-              {pageItems.map((u) => (
+              {paginacion.elementos.map((u) => (
                 <tr key={u.unidadId} className={u.activo === false ? 'inventario-row--inactivo' : ''}>
                   <td className="inventario__codigo">{u.codigo}</td>
                   <td>{u.elementoNombre}</td>
@@ -114,15 +107,7 @@ export default function UnidadesLista({ token, onLogout, recarga = 0 }) {
             </tbody>
           </table>
 
-          {totalPaginas > 1 && (
-            <div className="catalogo-paginacion">
-              <span>Página {paginaActual + 1} de {totalPaginas}</span>
-              <div className="catalogo-paginacion__btns">
-                <button type="button" className="espacios-action" disabled={paginaActual === 0} onClick={() => setPagina(paginaActual - 1)}>Anterior</button>
-                <button type="button" className="espacios-action" disabled={paginaActual >= totalPaginas - 1} onClick={() => setPagina(paginaActual + 1)}>Siguiente</button>
-              </div>
-            </div>
-          )}
+          <Paginacion paginacion={paginacion} etiqueta="Paginación de unidades" />
         </>
       )}
     </div>
