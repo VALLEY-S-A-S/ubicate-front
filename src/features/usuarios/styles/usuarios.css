@@ -20,7 +20,8 @@
 .usuarios-page table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
 .usuarios-page caption { text-align: left; padding: 12px; font-weight: 600; }
 .usuarios-page th, .usuarios-page td { text-align: left; padding: 12px; border-bottom: 1px solid #e5e7eb; vertical-align: top; overflow-wrap: anywhere; }
-.usuarios-page th { background: #f6f6f8; }
+.usuarios-page th { background: #f8fafc; color: #6b7280; font-weight: 600; font-size: 12px; }
+.usuarios-page td { color: #374151; font-size: 13px; }
 .usuarios-counts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .usuarios-counts > div { background: #f7f7f9; padding: 14px; border-radius: 10px; }
 .usuarios-counts dt { color: #52565f; font-size: 12px; }

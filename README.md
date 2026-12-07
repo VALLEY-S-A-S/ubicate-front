@@ -153,6 +153,15 @@ separados. Cuando dejan de existir tareas activas, usa Actualizar estado para
 comprobar activaciones posteriores. La UI adapta las tarjetas a pantallas
 pequeñas y permite desplazamiento horizontal en tablas.
 
+Las importaciones muestran 20 registros por página, con navegación local
+Anterior/Siguiente y un contador del rango visible. Usuarios pagina de forma
+independiente las cuentas del lote y los errores; horarios pagina los errores,
+las filas omitidas y las colisiones de salón. Los conteos corresponden siempre
+al resultado completo. Actualizar estados y reintentar correos conserva la
+página de usuarios; consultar un lote comienza en la primera página, incluso
+si se consulta nuevamente el mismo número. La página no se guarda al recargar.
+La API continúa enviando todos los registros y mantiene su contrato actual.
+
 ## Verificación automatizada
 
 ```bash

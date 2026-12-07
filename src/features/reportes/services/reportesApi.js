@@ -37,8 +37,23 @@ export function completarReporte(id, token, signal) {
   return apiRequest(`/api/reportes/${id}/completar`, { method: 'PATCH', token, signal })
 }
 
-export function obtenerEvidencia(id, token, signal) {
-  return apiRequest(`/api/reportes/${id}/evidencia`, { token, signal, responseType: 'blob' })
+export function listarUnidades(espacioId, token, signal) {
+  return apiRequest(`/api/espacios/${espacioId}/unidades`, { token, signal })
+}
+
+export function asignarUnidadReporte(reporteId, unidadId, token) {
+  return apiRequest(`/api/reportes/${reporteId}/unidad`, {
+    method: 'PATCH',
+    body: { unidadId },
+    token,
+  })
+}
+
+export function obtenerEvidencia(id, token, signal, evidenciaId) {
+  const ruta = evidenciaId
+    ? `/api/reportes/${id}/evidencias/${evidenciaId}`
+    : `/api/reportes/${id}/evidencia`
+  return apiRequest(ruta, { token, signal, responseType: 'blob' })
 }
 
 export function listarTiposAnomalia(token, signal) {

@@ -4,13 +4,16 @@ import ReportesFiltros from '../components/ReportesFiltros.jsx'
 import ReportesTabla from '../components/ReportesTabla.jsx'
 import { ReporteIcon } from '../components/reportesIconos.jsx'
 import { isAdminRole } from '../../auth/services/authApi.js'
+import Paginacion from '../../../shared/components/Paginacion.jsx'
 import {
+  asignarUnidadReporte,
   completarReporte,
   listarBloques,
   listarEspacios,
   listarPisos,
   listarReportes,
   listarTiposAnomalia,
+  listarUnidades,
   obtenerEvidencia,
   obtenerReporte,
 } from '../services/reportesApi.js'
@@ -41,12 +44,18 @@ export default function ReportesPage({ token, sedeId, rol }) {
   const [detalleError, setDetalleError] = useState('')
   const [completando, setCompletando] = useState(false)
   const [completarError, setCompletarError] = useState('')
-  const [evidenciaUrl, setEvidenciaUrl] = useState(null)
+  const [unidades, setUnidades] = useState([])
+  const [unidadesCargando, setUnidadesCargando] = useState(false)
+  const [unidadesError, setUnidadesError] = useState('')
+  const [asignandoUnidad, setAsignandoUnidad] = useState(false)
+  const [asignarUnidadError, setAsignarUnidadError] = useState('')
+  const [evidencias, setEvidencias] = useState([])
   const [evidenciaCargando, setEvidenciaCargando] = useState(false)
   const [evidenciaError, setEvidenciaError] = useState('')
   const detalleAbortRef = useRef(null)
   const evidenciaAbortRef = useRef(null)
-  const urlEvidenciaRef = useRef(null)
+  const unidadesAbortRef = useRef(null)
+  const urlsEvidenciaRef = useRef([])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -127,48 +136,89 @@ export default function ReportesPage({ token, sedeId, rol }) {
     return () => controller.abort()
   }, [aplicados, pagina, token, intento])
 
-  const liberarEvidencia = useCallback(() => {
-    if (urlEvidenciaRef.current) {
-      URL.revokeObjectURL(urlEvidenciaRef.current)
-      urlEvidenciaRef.current = null
-    }
-    setEvidenciaUrl(null)
+  const liberarEvidencias = useCallback(() => {
+    urlsEvidenciaRef.current.forEach((url) => URL.revokeObjectURL(url))
+    urlsEvidenciaRef.current = []
+    setEvidencias([])
   }, [])
 
   useEffect(() => () => {
     detalleAbortRef.current?.abort()
     evidenciaAbortRef.current?.abort()
-    if (urlEvidenciaRef.current) URL.revokeObjectURL(urlEvidenciaRef.current)
+    unidadesAbortRef.current?.abort()
+    urlsEvidenciaRef.current.forEach((url) => URL.revokeObjectURL(url))
   }, [])
 
-  const cargarEvidencia = useCallback(async (id) => {
+  const cargarEvidencias = useCallback(async (id, lista = []) => {
     evidenciaAbortRef.current?.abort()
-    liberarEvidencia()
+    liberarEvidencias()
     const controller = new AbortController()
     evidenciaAbortRef.current = controller
     setEvidenciaCargando(true)
     setEvidenciaError('')
     try {
-      const blob = await obtenerEvidencia(id, token, controller.signal)
-      if (controller.signal.aborted) return
-      const url = URL.createObjectURL(blob)
-      urlEvidenciaRef.current = url
-      setEvidenciaUrl(url)
+      if (!lista.length) {
+        const blob = await obtenerEvidencia(id, token, controller.signal)
+        if (controller.signal.aborted) return
+        const url = URL.createObjectURL(blob)
+        urlsEvidenciaRef.current = [url]
+        setEvidencias([{ id: null, url }])
+        return
+      }
+      const cargadas = []
+      for (const evidencia of lista) {
+        const blob = await obtenerEvidencia(id, token, controller.signal, evidencia.id)
+        if (controller.signal.aborted) return
+        const url = URL.createObjectURL(blob)
+        urlsEvidenciaRef.current.push(url)
+        cargadas.push({ ...evidencia, url })
+      }
+      setEvidencias(cargadas)
     } catch (fallo) {
-      if (fallo.name !== 'AbortError') setEvidenciaError('No se pudo cargar la imagen de evidencia.')
+      if (fallo.name !== 'AbortError') setEvidenciaError('No se pudo cargar la evidencia.')
     } finally {
       if (!controller.signal.aborted) setEvidenciaCargando(false)
     }
-  }, [token, liberarEvidencia])
+  }, [token, liberarEvidencias])
+
+  const cargarUnidades = useCallback(async (espacioId) => {
+    unidadesAbortRef.current?.abort()
+    if (!espacioId) {
+      setUnidades([])
+      setUnidadesCargando(false)
+      setUnidadesError('')
+      return
+    }
+    const controller = new AbortController()
+    unidadesAbortRef.current = controller
+    setUnidadesCargando(true)
+    setUnidadesError('')
+    try {
+      const lista = await listarUnidades(espacioId, token, controller.signal)
+      if (controller.signal.aborted) return
+      setUnidades(Array.isArray(lista) ? lista : [])
+    } catch (fallo) {
+      if (fallo.name === 'AbortError') return
+      setUnidades([])
+      setUnidadesError(fallo.message || 'No se pudieron cargar las unidades del espacio.')
+    } finally {
+      if (!controller.signal.aborted) setUnidadesCargando(false)
+    }
+  }, [token])
 
   const abrirDetalle = useCallback(async (reporte) => {
     detalleAbortRef.current?.abort()
     evidenciaAbortRef.current?.abort()
-    liberarEvidencia()
+    unidadesAbortRef.current?.abort()
+    liberarEvidencias()
     setDetalle(reporte)
     setDetalleCargando(true)
     setDetalleError('')
     setCompletarError('')
+    setAsignarUnidadError('')
+    setUnidades([])
+    setUnidadesError('')
+    setUnidadesCargando(false)
     setEvidenciaError('')
     setEvidenciaCargando(Boolean(reporte?.tieneEvidencia))
     const controller = new AbortController()
@@ -177,8 +227,9 @@ export default function ReportesPage({ token, sedeId, rol }) {
       const completo = await obtenerReporte(reporte.id, token, controller.signal)
       if (controller.signal.aborted) return
       setDetalle(completo)
+      if (puedeCompletar && completo?.espacioId) cargarUnidades(completo.espacioId)
       if (completo?.tieneEvidencia) {
-        await cargarEvidencia(completo.id)
+        await cargarEvidencias(completo.id, completo.evidencias ?? [])
       } else {
         setEvidenciaCargando(false)
       }
@@ -190,20 +241,25 @@ export default function ReportesPage({ token, sedeId, rol }) {
     } finally {
       if (!controller.signal.aborted) setDetalleCargando(false)
     }
-  }, [token, cargarEvidencia, liberarEvidencia])
+  }, [token, cargarEvidencias, cargarUnidades, liberarEvidencias, puedeCompletar])
 
   const cerrarDetalle = useCallback(() => {
     detalleAbortRef.current?.abort()
     evidenciaAbortRef.current?.abort()
-    liberarEvidencia()
+    unidadesAbortRef.current?.abort()
+    liberarEvidencias()
     setDetalle(null)
     setDetalleCargando(false)
     setDetalleError('')
     setCompletarError('')
+    setUnidades([])
+    setUnidadesCargando(false)
+    setUnidadesError('')
+    setAsignandoUnidad(false)
+    setAsignarUnidadError('')
     setEvidenciaCargando(false)
     setEvidenciaError('')
-  }, [liberarEvidencia])
-
+  }, [liberarEvidencias])
   const detalleId = detalle?.id
   const completarDetalle = useCallback(async () => {
     if (!detalleId || completando) return
@@ -225,6 +281,32 @@ export default function ReportesPage({ token, sedeId, rol }) {
       setCompletando(false)
     }
   }, [abrirDetalle, completando, detalleId, token])
+
+  const asignarUnidadDetalle = useCallback(async (unidadId) => {
+    if (!detalleId || asignandoUnidad) return
+    setAsignandoUnidad(true)
+    setAsignarUnidadError('')
+    try {
+      const actualizado = await asignarUnidadReporte(detalleId, unidadId, token)
+      const unidadActualizada = {
+        unidadId: actualizado?.unidadId ?? null,
+        unidadCodigo: actualizado?.unidadCodigo ?? null,
+      }
+      setDetalle((anterior) => (anterior ? { ...anterior, ...unidadActualizada } : anterior))
+      setDatos((previos) => ({
+        ...previos,
+        content: previos.content.map((reporte) =>
+          reporte.id === detalleId ? { ...reporte, ...unidadActualizada } : reporte,
+        ),
+      }))
+    } catch (fallo) {
+      if (fallo.name !== 'AbortError') {
+        setAsignarUnidadError(fallo.message || 'No se pudo asignar la unidad al reporte.')
+      }
+    } finally {
+      setAsignandoUnidad(false)
+    }
+  }, [asignandoUnidad, detalleId, token])
 
   function buscar() {
     setAplicados({ ...filtros })
@@ -253,10 +335,6 @@ export default function ReportesPage({ token, sedeId, rol }) {
             evidencia adjunta.{puedeCompletar ? ' También puedes marcar reportes pendientes como completados.' : ''}
           </p>
         </div>
-        <span className="reportes-cabecera__solo-lectura">
-          <ReporteIcon nombre="info" size={16} />
-          {puedeCompletar ? 'Historial y atención' : 'Solo lectura'}
-        </span>
       </header>
 
       <ReportesFiltros
@@ -282,11 +360,6 @@ export default function ReportesPage({ token, sedeId, rol }) {
               {totalElementos === 0 ? 'Sin resultados' : `${totalElementos} reporte${totalElementos === 1 ? '' : 's'} encontrado${totalElementos === 1 ? '' : 's'}`}
             </p>
           </div>
-          {totalElementos > 0 && (
-            <span className="reportes-panel__contador">
-              {inicio}–{fin} de {totalElementos}
-            </span>
-          )}
         </div>
 
         {error ? (
@@ -309,30 +382,18 @@ export default function ReportesPage({ token, sedeId, rol }) {
           <ReportesTabla reportes={datos.content} onAbrir={abrirDetalle} onLimpiar={limpiar} />
         )}
 
-        {!error && totalPaginas > 1 && (
-          <nav className="reportes-paginacion" aria-label="Paginación de reportes">
-            <button
-              type="button"
-              className="reportes-paginacion__boton"
-              onClick={() => setPagina((valor) => Math.max(0, valor - 1))}
-              disabled={pagina === 0 || cargando}
-            >
-              <ReporteIcon nombre="chevronIzquierda" size={17} />
-              Anterior
-            </button>
-            <span>
-              Página {pagina + 1} de {totalPaginas}
-            </span>
-            <button
-              type="button"
-              className="reportes-paginacion__boton"
-              onClick={() => setPagina((valor) => Math.min(totalPaginas - 1, valor + 1))}
-              disabled={pagina >= totalPaginas - 1 || cargando}
-            >
-              Siguiente
-              <ReporteIcon nombre="chevronDerecha" size={17} />
-            </button>
-          </nav>
+        {!error && !cargando && (
+          <div className="reportes-paginacion-wrap">
+            <Paginacion
+              pagina={pagina}
+              total={totalElementos}
+              totalPaginas={totalPaginas}
+              inicio={inicio}
+              fin={fin}
+              onChange={setPagina}
+              etiqueta="Paginación de reportes"
+            />
+          </div>
         )}
       </div>
 
@@ -341,12 +402,19 @@ export default function ReportesPage({ token, sedeId, rol }) {
           reporte={detalle}
           cargando={detalleCargando}
           error={detalleError}
-          evidenciaUrl={evidenciaUrl}
+          evidencias={evidencias}
           evidenciaCargando={evidenciaCargando}
           evidenciaError={evidenciaError}
           puedeCompletar={puedeCompletar}
           completando={completando}
           completarError={completarError}
+          unidades={unidades}
+          unidadesCargando={unidadesCargando}
+          unidadesError={unidadesError}
+          asignandoUnidad={asignandoUnidad}
+          asignarUnidadError={asignarUnidadError}
+          onAsignarUnidad={asignarUnidadDetalle}
+          onReintentarUnidades={() => cargarUnidades(detalle?.espacioId)}
           onCompletar={completarDetalle}
           onCerrar={cerrarDetalle}
           onReintentar={() => abrirDetalle(detalle)}

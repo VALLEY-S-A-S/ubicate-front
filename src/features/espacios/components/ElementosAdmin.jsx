@@ -7,9 +7,10 @@ import {
   listarElementos,
 } from '../services/catalogoApi'
 import { CategoriaBadge } from './categoriaElementoVisual'
+import Paginacion from '../../../shared/components/Paginacion.jsx'
+import { usePaginacion } from '../../../shared/hooks/usePaginacion.js'
 
 const VACIO = { nombre: '', categoriaId: '' }
-const POR_PAGINA = 10
 
 export default function ElementosAdmin({ token }) {
   const [elementos, setElementos] = useState([])
@@ -17,7 +18,6 @@ export default function ElementosAdmin({ token }) {
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [filtro, setFiltro] = useState('')
-  const [pagina, setPagina] = useState(0)
   const [form, setForm] = useState(null)
   const [guardando, setGuardando] = useState(false)
   const [formError, setFormError] = useState('')
@@ -45,10 +45,6 @@ export default function ElementosAdmin({ token }) {
   useEffect(() => {
     cargar()
   }, [token])
-
-  useEffect(() => {
-    setPagina(0)
-  }, [filtro])
 
   function abrirCrear() {
     setFormError('')
@@ -106,9 +102,7 @@ export default function ElementosAdmin({ token }) {
   const visibles = elementos.filter((e) =>
     e.nombre.toLowerCase().includes(filtro.trim().toLowerCase()),
   )
-  const totalPaginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA))
-  const paginaActual = Math.min(pagina, totalPaginas - 1)
-  const pageItems = visibles.slice(paginaActual * POR_PAGINA, paginaActual * POR_PAGINA + POR_PAGINA)
+  const paginacion = usePaginacion(visibles, filtro)
 
   return (
     <div className="catalogo-layout">
@@ -145,7 +139,7 @@ export default function ElementosAdmin({ token }) {
                 </tr>
               </thead>
               <tbody>
-                {pageItems.map((e) => (
+                {paginacion.elementos.map((e) => (
                   <tr key={e.id} className={e.activo ? '' : 'catalogo-row--inactivo'}>
                     <td>{e.nombre}</td>
                     <td><CategoriaBadge nombre={e.categoriaNombre} color={e.categoriaColor} icono={e.categoriaIcono} /></td>
@@ -174,13 +168,7 @@ export default function ElementosAdmin({ token }) {
               </tbody>
             </table>
 
-            {totalPaginas > 1 && (
-              <div className="catalogo-paginacion">
-                <button type="button" className="espacios-action" disabled={paginaActual === 0} onClick={() => setPagina(paginaActual - 1)}>Anterior</button>
-                <span>Página {paginaActual + 1} de {totalPaginas}</span>
-                <button type="button" className="espacios-action" disabled={paginaActual >= totalPaginas - 1} onClick={() => setPagina(paginaActual + 1)}>Siguiente</button>
-              </div>
-            )}
+            <Paginacion paginacion={paginacion} etiqueta="Paginación de elementos" />
           </>
         )}
       </div>
