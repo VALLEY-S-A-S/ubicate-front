@@ -9,9 +9,22 @@ function metaEspacio(espacio) {
   return partes.join(' · ') || 'Sin ubicación'
 }
 
+function textoConflicto(conflicto) {
+  return [
+    conflicto.asignatura,
+    conflicto.grupo,
+    conflicto.docente,
+    `${formatearHora(conflicto.horaInicio)} - ${formatearHora(conflicto.horaFin)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 export default function CambiarEspacioModal({
   asignacion,
-  espacios = [],
+  candidatos = [],
+  candidatosCargando = false,
+  candidatosError = '',
   dias = [],
   onConfirm,
   onClose,
@@ -28,25 +41,69 @@ export default function CambiarEspacioModal({
 
   const filtrados = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
-    if (!texto) return espacios
+    if (!texto) return candidatos
 
-    return espacios.filter((espacio) =>
+    return candidatos.filter((espacio) =>
       [
         espacio.nombre,
         espacio.codigo,
         espacio.bloqueNombre,
         espacio.tipoEspacioNombre,
         espacio.pisoNumero != null ? `piso ${espacio.pisoNumero}` : '',
+        ...(espacio.conflictos ?? []).map(textoConflicto),
       ]
         .join(' ')
         .toLowerCase()
         .includes(texto),
     )
-  }, [espacios, busqueda])
+  }, [candidatos, busqueda])
 
   if (!asignacion) return null
 
   const { espacio: espacioActual, ocupacion } = asignacion
+  const libres = filtrados.filter(
+    (espacio) => espacio.estado !== 'SOLAPAMIENTO_ACADEMICO',
+  )
+  const solapados = filtrados.filter(
+    (espacio) => espacio.estado === 'SOLAPAMIENTO_ACADEMICO',
+  )
+
+  function opcion(espacio, conSolapamiento = false) {
+    return (
+      <li key={espacio.espacioId}>
+        <button
+          type="button"
+          className={`cambiar-espacio__opcion${
+            conSolapamiento ? ' cambiar-espacio__opcion--solapada' : ''
+          }`}
+          onClick={() => onConfirm?.(espacio)}
+        >
+          <span className="cambiar-espacio__opcion-nombre">
+            {espacio.nombre}
+            {conSolapamiento && (
+              <span className="cambiar-espacio__etiqueta">Solapamiento</span>
+            )}
+          </span>
+          <span className="cambiar-espacio__opcion-meta">
+            {metaEspacio(espacio)}
+            {espacio.codigo ? ` · ${espacio.codigo}` : ''}
+          </span>
+          {conSolapamiento && (espacio.conflictos ?? []).length > 0 && (
+            <span className="cambiar-espacio__conflictos">
+              {espacio.conflictos.map((conflicto) => (
+                <span
+                  key={conflicto.franjaId}
+                  className="cambiar-espacio__conflicto"
+                >
+                  {textoConflicto(conflicto)}
+                </span>
+              ))}
+            </span>
+          )}
+        </button>
+      </li>
+    )
+  }
 
   return (
     <div
@@ -111,32 +168,48 @@ export default function CambiarEspacioModal({
           />
         </label>
 
-        {filtrados.length === 0 ? (
+        {candidatosCargando && (
           <p className="cambiar-espacio__vacio" role="status">
-            {espacios.length === 0
+            Cargando espacios…
+          </p>
+        )}
+
+        {!candidatosCargando && candidatosError && (
+          <p className="cambiar-espacio__vacio" role="alert">
+            {candidatosError}
+          </p>
+        )}
+
+        {!candidatosCargando && !candidatosError && filtrados.length === 0 && (
+          <p className="cambiar-espacio__vacio" role="status">
+            {candidatos.length === 0
               ? 'No hay espacios disponibles para este día y horario.'
               : 'Ningún espacio coincide con la búsqueda.'}
           </p>
-        ) : (
-          <ul className="cambiar-espacio__lista">
-            {filtrados.map((espacio) => (
-              <li key={espacio.id}>
-                <button
-                  type="button"
-                  className="cambiar-espacio__opcion"
-                  onClick={() => onConfirm?.(espacio)}
-                >
-                  <span className="cambiar-espacio__opcion-nombre">
-                    {espacio.nombre}
-                  </span>
-                  <span className="cambiar-espacio__opcion-meta">
-                    {metaEspacio(espacio)}
-                    {espacio.codigo ? ` · ${espacio.codigo}` : ''}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+        )}
+
+        {!candidatosCargando && !candidatosError && libres.length > 0 && (
+          <section className="cambiar-espacio__seccion">
+            <h4 className="cambiar-espacio__seccion-titulo">Sin solapamiento</h4>
+            <ul className="cambiar-espacio__lista">
+              {libres.map((espacio) => opcion(espacio))}
+            </ul>
+          </section>
+        )}
+
+        {!candidatosCargando && !candidatosError && solapados.length > 0 && (
+          <section className="cambiar-espacio__seccion">
+            <h4 className="cambiar-espacio__seccion-titulo">
+              Con solapamiento académico
+            </h4>
+            <p className="cambiar-espacio__seccion-nota">
+              Estos salones ya tienen otra clase en el mismo horario. Puedes
+              asignarlos; la clase que ya está ahí seguirá visible en la grilla.
+            </p>
+            <ul className="cambiar-espacio__lista">
+              {solapados.map((espacio) => opcion(espacio, true))}
+            </ul>
+          </section>
         )}
 
         <div className="horario-detalle__acciones">

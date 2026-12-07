@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  agruparCarriles,
   aplicarCambiosHorario,
   colorDocente,
   construirParametros,
   construirParametrosFranjas,
   crearOcupacionLocal,
-  espaciosDisponibles,
   filtrarAsignaciones,
   formatearDuracion,
   formatearFecha,
@@ -199,6 +199,8 @@ test('valida si una franja puede soltarse en un espacio', () => {
   assert.equal(puedeAsignarFranja(espacio, franja, 4, FRANJAS), true)
   assert.equal(puedeAsignarFranja(espacio, franja, 3, FRANJAS), false)
   assert.equal(puedeAsignarFranja({ ...espacio, estado: 'DESHABILITADO' }, franja, 4, FRANJAS), false)
+  //el horario oficial permite que dos clases compartan un espacio: el
+  //solapamiento académico ya no impide la asignación en la grilla
   assert.equal(
     puedeAsignarFranja({
       ...espacio,
@@ -206,8 +208,25 @@ test('valida si una franja puede soltarse en un espacio', () => {
         { id: 101, diaSemana: 4, horaInicio: '09:00:00', horaFin: '11:00:00' },
       ],
     }, franja, 4, FRANJAS),
-    false,
+    true,
   )
+})
+
+test('agrupa eventos solapados en carriles distintos y contiguos en el mismo', () => {
+  const evento = (id, desde, span) => ({ id, posicion: { desde, span } })
+
+  assert.deepEqual(agruparCarriles([]), [])
+  assert.deepEqual(
+    agruparCarriles([evento(1, 0, 2), evento(2, 2, 1)]).map((carril) => carril.map((e) => e.id)),
+    [[1, 2]],
+  )
+  const cruzados = agruparCarriles([evento(1, 0, 3), evento(2, 0, 2)])
+  assert.deepEqual(cruzados.map((carril) => carril.map((e) => e.id)), [[1], [2]])
+  const parciales = agruparCarriles([evento(1, 0, 2), evento(2, 1, 2)])
+  assert.deepEqual(parciales.map((carril) => carril.map((e) => e.id)), [[1], [2]])
+  //tres grupos en la misma franja: cada uno queda visible en su carril
+  const tres = agruparCarriles([evento(1, 0, 2), evento(2, 0, 2), evento(3, 0, 2)])
+  assert.equal(tres.length, 3)
 })
 
 test('convierte una asignación del grid en una franja pendiente', () => {
@@ -362,51 +381,4 @@ test('filtra las asignaciones por docente, asignatura, grupo, programa, día y r
     [210],
   )
   assert.deepEqual(filtrarAsignaciones(lista, { docente: 'andrea', diaSemana: '4' }), [])
-})
-
-test('sugiere solo espacios libres y distintos del actual', () => {
-  const franja = {
-    id: 30,
-    diaSemana: 3,
-    horaInicio: '07:00:00',
-    horaFin: '09:00:00',
-  }
-
-  assert.deepEqual(
-    espaciosDisponibles(HORARIO_ASIGNADO, franja, 20).map((espacio) => espacio.id),
-    [21, 22],
-  )
-  assert.deepEqual(
-    espaciosDisponibles(HORARIO_ASIGNADO, franja, 21).map((espacio) => espacio.id),
-    [22],
-  )
-
-  const conBloqueado = {
-    ...HORARIO_ASIGNADO,
-    espacios: HORARIO_ASIGNADO.espacios.map((espacio) =>
-      espacio.id === 22 ? { ...espacio, estado: 'DESHABILITADO' } : espacio,
-    ),
-  }
-  assert.deepEqual(
-    espaciosDisponibles(conBloqueado, franja, 20).map((espacio) => espacio.id),
-    [21],
-  )
-
-  const conSolape = {
-    ...HORARIO_ASIGNADO,
-    espacios: HORARIO_ASIGNADO.espacios.map((espacio) =>
-      espacio.id === 22
-        ? {
-            ...espacio,
-            ocupaciones: [
-              { id: 220, diaSemana: 3, horaInicio: '08:00:00', horaFin: '10:00:00' },
-            ],
-          }
-        : espacio,
-    ),
-  }
-  assert.deepEqual(
-    espaciosDisponibles(conSolape, franja, 20).map((espacio) => espacio.id),
-    [21],
-  )
 })

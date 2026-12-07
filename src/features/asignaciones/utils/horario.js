@@ -205,6 +205,9 @@ export function tieneFiltrosFranjas(filtros = {}) {
 }
 
 // Comprueba si una franja puede colocarse en un espacio para el día mostrado.
+// El horario oficial permite que dos clases compartan un espacio, así que solo
+// se valida estado, día y ventana; los solapamientos se muestran aparte en el
+// selector de candidatos.
 export function puedeAsignarFranja(espacio, franja, diaSemana, franjas = []) {
   if (!espacio || !franja) return false
   if (espacio.estado === 'DESHABILITADO') return false
@@ -213,15 +216,40 @@ export function puedeAsignarFranja(espacio, franja, diaSemana, franjas = []) {
   const inicio = minutosDeHora(franja.horaInicio)
   const fin = minutosDeHora(franja.horaFin)
   if (inicio == null || fin == null || fin <= inicio) return false
-  if (!ubicarOcupacion(franja, franjas)) return false
 
-  return !(espacio.ocupaciones ?? []).some((ocupacion) => {
-    if (Number(ocupacion.diaSemana) !== Number(diaSemana)) return false
-    const ocupacionInicio = minutosDeHora(ocupacion.horaInicio)
-    const ocupacionFin = minutosDeHora(ocupacion.horaFin)
-    return ocupacionInicio != null && ocupacionFin != null
-      && ocupacionInicio < fin && ocupacionFin > inicio
-  })
+  return Boolean(ubicarOcupacion(franja, franjas))
+}
+
+// Agrupa los eventos del día en carriles sin solape interno para poder
+// dibujarlos uno debajo del otro en la misma fila del salón. Un evento pasa
+// al primer carril cuyo último elemento termina antes o justo cuando empieza
+// el siguiente; los que se cruzan abren un carril nuevo.
+export function agruparCarriles(eventos = []) {
+  const ordenados = [...eventos].sort(
+    (a, b) =>
+      (a.posicion?.desde ?? 0) - (b.posicion?.desde ?? 0) ||
+      (b.posicion?.span ?? 0) - (a.posicion?.span ?? 0) ||
+      String(a.id ?? '').localeCompare(String(b.id ?? '')),
+  )
+  const carriles = []
+
+  for (const evento of ordenados) {
+    const desde = evento.posicion?.desde ?? 0
+    const carril = carriles.find((lista) => {
+      const ultimo = lista[lista.length - 1]
+      const finUltimo =
+        (ultimo.posicion?.desde ?? 0) + (ultimo.posicion?.span ?? 1)
+      return finUltimo <= desde
+    })
+
+    if (carril) {
+      carril.push(evento)
+    } else {
+      carriles.push([evento])
+    }
+  }
+
+  return carriles
 }
 
 // Convierte una ocupación del grid en la franja que vuelve al panel izquierdo.
@@ -294,27 +322,6 @@ export function filtrarAsignaciones(lista = [], filtros = {}) {
 
     return true
   })
-}
-
-// Espacios visibles donde la franja puede ubicarse, sin repetir el actual.
-export function espaciosDisponibles(horario, franja, espacioActualId) {
-  if (!franja) return []
-
-  return (horario?.espacios ?? [])
-    .filter((espacio) => Number(espacio.id) !== Number(espacioActualId))
-    .filter((espacio) =>
-      puedeAsignarFranja(espacio, franja, franja.diaSemana, horario?.franjas ?? []),
-    )
-    .sort((a, b) => {
-      const bloque = String(a.bloqueNombre ?? '').localeCompare(
-        String(b.bloqueNombre ?? ''),
-        'es',
-      )
-      if (bloque !== 0) return bloque
-      const piso = Number(a.pisoNumero ?? 0) - Number(b.pisoNumero ?? 0)
-      if (piso !== 0) return piso
-      return String(a.nombre ?? '').localeCompare(String(b.nombre ?? ''), 'es')
-    })
 }
 
 // Crea la ocupación temporal que se pinta en el grid antes de guardar.

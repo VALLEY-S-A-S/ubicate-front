@@ -14,6 +14,7 @@ import {
   guardarAsignaciones,
   listarBloquesHorario,
   listarPisosHorario,
+  obtenerCandidatosAsignacion,
   obtenerFranjasPendientes,
   obtenerHorario,
 } from '../services/asignacionesApi'
@@ -21,7 +22,6 @@ import { listarTiposEspacio } from '../../espacios/services/espaciosApi'
 import {
   aplicarCambiosHorario,
   crearOcupacionLocal,
-  espaciosDisponibles,
   filtrarAsignaciones,
   formatearFecha,
   franjaDesdeOcupacion,
@@ -73,6 +73,9 @@ export default function AsignacionesPage({ token, sedeId, onLogout }) {
   const [franjaArrastrada, setFranjaArrastrada] = useState(null)
   const [vistaFranjas, setVistaFranjas] = useState('pendientes')
   const [asignacionEditando, setAsignacionEditando] = useState(null)
+  const [candidatos, setCandidatos] = useState([])
+  const [candidatosCargando, setCandidatosCargando] = useState(false)
+  const [candidatosError, setCandidatosError] = useState('')
   const [asignacionesNuevas, setAsignacionesNuevas] = useState(() => new Map())
   const [eliminadas, setEliminadas] = useState(() => new Set())
   const [devoluciones, setDevoluciones] = useState(() => new Map())
@@ -285,24 +288,6 @@ export default function AsignacionesPage({ token, sedeId, onLogout }) {
     [horarioVista, filtrosFranjas],
   )
 
-  const franjaEditando = useMemo(
-    () =>
-      asignacionEditando
-        ? franjaDesdeOcupacion(asignacionEditando.ocupacion, horarioVista?.dias ?? [])
-        : null,
-    [asignacionEditando, horarioVista],
-  )
-
-  const espaciosEditables = useMemo(
-    () =>
-      espaciosDisponibles(
-        horarioVista,
-        franjaEditando,
-        asignacionEditando?.espacio?.id,
-      ),
-    [horarioVista, franjaEditando, asignacionEditando],
-  )
-
   const hayFiltros = tieneFiltros(filtros)
   const hayFiltrosFranjas = tieneFiltrosFranjas(filtrosFranjas)
   const hayCambios = asignacionesNuevas.size > 0 || eliminadas.size > 0
@@ -446,6 +431,35 @@ export default function AsignacionesPage({ token, sedeId, onLogout }) {
   function abrirEdicion(ocupacion, espacio) {
     if (!ocupacion) return
     setAsignacionEditando({ ocupacion, espacio })
+    cargarCandidatos(ocupacion)
+  }
+
+  // El selector del modal se alimenta del endpoint de candidatos: cada
+  // salón llega como LIBRE o como SOLAPAMIENTO_ACADEMICO con el detalle de
+  // las clases que coinciden; los bloqueados por reserva o cambio puntual no
+  // son elegibles y por eso no llegan.
+  function cargarCandidatos(ocupacion) {
+    const franjaId = ocupacion?.franjaId
+    if (!franjaId || !sedeId) {
+      setCandidatos([])
+      setCandidatosCargando(false)
+      setCandidatosError('No se pudieron cargar los espacios candidatos.')
+      return
+    }
+
+    setCandidatos([])
+    setCandidatosError('')
+    setCandidatosCargando(true)
+    obtenerCandidatosAsignacion(franjaId, sedeId, token)
+      .then((data) => setCandidatos(Array.isArray(data?.candidatos) ? data.candidatos : []))
+      .catch((failure) => {
+        if (failure?.status === 401) {
+          logoutRef.current?.()
+          return
+        }
+        setCandidatosError('No se pudieron cargar los espacios candidatos. Inténtalo de nuevo.')
+      })
+      .finally(() => setCandidatosCargando(false))
   }
 
   function reubicarAsignacion(ocupacion, espacioDestino) {
@@ -482,9 +496,12 @@ export default function AsignacionesPage({ token, sedeId, onLogout }) {
     setDiaSeleccionado(Number(franja.diaSemana))
   }
 
-  function confirmarReubicacion(espacioDestino) {
-    if (!asignacionEditando) return
-    reubicarAsignacion(asignacionEditando.ocupacion, espacioDestino)
+  function confirmarReubicacion(candidato) {
+    if (!asignacionEditando || !candidato) return
+    reubicarAsignacion(asignacionEditando.ocupacion, {
+      ...candidato,
+      id: candidato.espacioId,
+    })
     setAsignacionEditando(null)
   }
 
@@ -729,7 +746,9 @@ export default function AsignacionesPage({ token, sedeId, onLogout }) {
       <CambiarEspacioModal
         key={asignacionEditando?.ocupacion?.id ?? 'sin-asignacion'}
         asignacion={asignacionEditando}
-        espacios={espaciosEditables}
+        candidatos={candidatos}
+        candidatosCargando={candidatosCargando}
+        candidatosError={candidatosError}
         dias={horarioVista?.dias}
         onConfirm={confirmarReubicacion}
         onClose={() => setAsignacionEditando(null)}

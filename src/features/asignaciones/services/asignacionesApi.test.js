@@ -7,6 +7,7 @@ import {
   guardarAsignaciones,
   listarBloquesHorario,
   listarPisosHorario,
+  obtenerCandidatosAsignacion,
   obtenerFranjasPendientes,
   obtenerHorario,
 } from './asignacionesApi.js'
@@ -62,6 +63,22 @@ test('omite la query cuando no hay filtros', async () => {
 
   await obtenerHorario({ sedeId: null, q: '', tipoEspacioId: '' }, 'jwt')
   assert.equal(new URL(llamadas[0]).search, '')
+})
+
+test('consulta los candidatos de una franja por sede con token', async () => {
+  const llamadas = []
+  globalThis.fetch = async (url, options) => {
+    llamadas.push({ url, options })
+    return Response.json({ candidatos: [] })
+  }
+
+  await obtenerCandidatosAsignacion(15, 2, 'jwt')
+
+  const url = new URL(llamadas[0].url)
+  assert.equal(url.pathname, '/api/asignaciones/candidatos')
+  assert.equal(url.searchParams.get('franjaId'), '15')
+  assert.equal(url.searchParams.get('sedeId'), '2')
+  assert.equal(llamadas[0].options.headers.Authorization, 'Bearer jwt')
 })
 
 test('carga bloques por sede y pisos por bloque con autenticación', async () => {

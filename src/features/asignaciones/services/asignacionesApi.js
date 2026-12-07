@@ -19,6 +19,17 @@ export function guardarAsignaciones(cambios, token) {
   return apiRequest('/api/asignaciones', { method: 'PUT', token, body: cambios })
 }
 
+export function obtenerCandidatosAsignacion(franjaId, sedeId, token, signal) {
+  const parametros = new URLSearchParams({
+    franjaId: String(franjaId),
+    sedeId: String(sedeId),
+  })
+  return apiRequest(`/api/asignaciones/candidatos?${parametros.toString()}`, {
+    token,
+    signal,
+  })
+}
+
 export function listarBloquesHorario(sedeId, token) {
   const parametros = new URLSearchParams()
   if (sedeId !== '' && sedeId != null) parametros.set('sedeId', String(sedeId))

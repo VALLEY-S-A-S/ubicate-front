@@ -6,6 +6,7 @@ import DashboardPage from '../src/features/auth/pages/DashboardPage.jsx'
 import PerfilModal from '../src/features/auth/components/PerfilModal.jsx'
 import ReporteDetalleModal from '../src/features/reportes/components/ReporteDetalleModal.jsx'
 import AsignacionesPage from '../src/features/asignaciones/pages/AsignacionesPage.jsx'
+import CambiarEspacioModal from '../src/features/asignaciones/components/CambiarEspacioModal.jsx'
 import BloquesList, { filtrarBloques } from '../src/features/espacios/components/BloquesList.jsx'
 import BloqueDetalle from '../src/features/espacios/components/BloqueDetalle.jsx'
 import { BLOQUES_ICONOS, iconoBloque } from '../src/features/espacios/components/bloquesVisual.jsx'
@@ -45,6 +46,43 @@ check('activación pública sigue accesible con otra sesión y no imprime el tok
 check('enlace incompleto no ofrece formulario de activación', () => {
   const html = renderToStaticMarkup(<ActivatePage token={null} />)
   assert.ok(html.includes('Abre el enlace completo')); assert.ok(!html.includes('activate-contrasenia'))
+})
+check('el selector de espacio separa opciones libres de solapamientos', () => {
+  const html = renderToStaticMarkup(
+    <CambiarEspacioModal
+      asignacion={{
+        espacio: { nombre: 'Aula 102' },
+        ocupacion: { docenteNombre: 'Andrea Valle', titulo: 'Programación', diaSemana: 1, horaInicio: '14:00:00', horaFin: '16:00:00' },
+      }}
+      candidatos={[
+        { espacioId: 20, nombre: 'Aula 104', codigo: 'A-104', estado: 'LIBRE', conflictos: [] },
+        {
+          espacioId: 30,
+          nombre: 'CANCHA CUB.',
+          codigo: 'CC-1',
+          estado: 'SOLAPAMIENTO_ACADEMICO',
+          conflictos: [{
+            franjaId: 55,
+            asignatura: 'Fundamentos del Voleibol',
+            asignaturaCodigo: '404007C',
+            grupo: 'GRP-50',
+            docente: 'Wilders Sanchez',
+            diaSemana: 1,
+            horaInicio: '14:00:00',
+            horaFin: '16:00:00',
+          }],
+        },
+      ]}
+      dias={[{ diaSemana: 1, nombre: 'Lunes' }]}
+      onConfirm={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  assert.ok(html.includes('Sin solapamiento'))
+  assert.ok(html.includes('Con solapamiento académico'))
+  assert.ok(html.includes('Solapamiento'))
+  assert.ok(html.includes('Fundamentos del Voleibol'))
+  assert.ok(html.includes('Aula 104'))
 })
 check('módulo de usuarios renderiza navegación, carga y consulta', () => {
   window.location.hash = '#/dashboard/usuarios'
