@@ -544,6 +544,60 @@ export default function AsignacionesPage({ token, sedeId, onLogout }) {
           </p>
         </div>
         <div className="asignaciones__acciones">
+          {/* lady vidal - aviso de cambios movido arriba, al lado izquierdo del botón Guardar, para mayor visibilidad */}
+          {(hayCambios || guardarError) && (
+            <div
+              className={`asignaciones__guardar-barra${
+                confirmandoDescarte ? ' asignaciones__guardar-barra--confirmacion' : ''
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              {guardarError ? (
+                <>
+                  <p className="asignaciones__guardar-texto asignaciones__guardar-texto--error">
+                    {guardarError}
+                  </p>
+                  <div className="asignaciones__guardar-acciones">
+                    <button
+                      type="button"
+                      className="asignaciones__guardar-boton"
+                      disabled={guardando}
+                      onClick={guardarCambios}
+                    >
+                      {guardando ? 'Guardando…' : 'Reintentar'}
+                    </button>
+                  </div>
+                </>
+              ) : confirmandoDescarte ? (
+                <>
+                  <p className="asignaciones__guardar-texto">
+                    ¿Descartar cambios? <strong>No se puede deshacer.</strong>
+                  </p>
+                  <div className="asignaciones__guardar-acciones">
+                    <button
+                      type="button"
+                      className="asignaciones__guardar-boton asignaciones__guardar-boton--secundario"
+                      onClick={() => setConfirmandoDescarte(false)}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="asignaciones__guardar-boton asignaciones__guardar-boton--peligro"
+                      onClick={descartarCambios}
+                    >
+                      Sí, descartar
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="asignaciones__guardar-texto">
+                  Tienes cambios sin guardar.
+                </p>
+              )}
+            </div>
+          )}
           <button
             type="button"
             className="asignaciones__boton asignaciones__boton--secundario"
@@ -564,71 +618,6 @@ export default function AsignacionesPage({ token, sedeId, onLogout }) {
           </button>
         </div>
       </header>
-
-      {guardarError && (
-        <p className="asignaciones__aviso asignaciones__aviso--error" role="alert">
-          {guardarError}
-        </p>
-      )}
-
-      {hayCambios && (
-        <div
-          className={`asignaciones__guardar-barra${
-            confirmandoDescarte ? ' asignaciones__guardar-barra--confirmacion' : ''
-          }`}
-          role="status"
-          aria-live="polite"
-        >
-          {confirmandoDescarte ? (
-            <>
-              <p className="asignaciones__guardar-texto">
-                ¿Descartar los cambios?{' '}
-                <strong>Esta acción no se puede deshacer.</strong>
-              </p>
-              <div className="asignaciones__guardar-acciones">
-                <button
-                  type="button"
-                  className="asignaciones__guardar-boton asignaciones__guardar-boton--secundario"
-                  onClick={() => setConfirmandoDescarte(false)}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  className="asignaciones__guardar-boton asignaciones__guardar-boton--peligro"
-                  onClick={descartarCambios}
-                >
-                  Sí, descartar
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="asignaciones__guardar-texto">
-                Tienes cambios sin guardar. Guárdalos o descártalos.
-              </p>
-              <div className="asignaciones__guardar-acciones">
-                <button
-                  type="button"
-                  className="asignaciones__guardar-boton asignaciones__guardar-boton--secundario"
-                  disabled={guardando}
-                  onClick={() => setConfirmandoDescarte(true)}
-                >
-                  Descartar cambios
-                </button>
-                <button
-                  type="button"
-                  className="asignaciones__guardar-boton"
-                  disabled={guardando}
-                  onClick={guardarCambios}
-                >
-                  {guardando ? 'Guardando…' : 'Guardar cambios'}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
 
       <div className="asignaciones__layout">
         <FranjasPanel

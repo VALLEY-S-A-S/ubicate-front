@@ -1,4 +1,4 @@
-/**
+﻿/**
  * lady vidal - HU-06: utilidades puras para filtrar y consultar el horario
  * de asignaciones de los espacios del campus.
  *
@@ -243,8 +243,13 @@ export function franjaDesdeOcupacion(ocupacion, dias = []) {
   }
 }
 
+// lady vidal - normaliza texto para búsquedas: minúsculas y sin sensibilidad a tildes/diacríticos.
 function normalizarTexto(valor) {
-  return String(valor ?? '').trim().toLowerCase()
+  return String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
 }
 
 // Lista plana de las asignaciones del horario para la pestaña "Asignadas".
@@ -283,8 +288,20 @@ export function filtrarAsignaciones(lista = [], filtros = {}) {
       const codigo = normalizarTexto(ocupacion.asignaturaCodigo)
       if (!texto.includes(asignatura) && !codigo.includes(asignatura)) return false
     }
-    if (grupo && !normalizarTexto(ocupacion.grupoCodigo).includes(grupo)) return false
-    if (programa && !normalizarTexto(ocupacion.programaNombre).includes(programa)) return false
+    // @lady vidal - evita falsos positivos con códigos compuestos (ej. 3751-303024C-50): compara número/código de grupo, no el string pegado
+    if (grupo) {
+      const codigoGrupo = normalizarTexto(ocupacion.grupoCodigo)
+      const numeroGrupo = normalizarTexto(String(ocupacion.grupoCodigo ?? '').split('-').pop())
+      if (!numeroGrupo.includes(grupo) && codigoGrupo !== grupo) return false
+    }
+    // @lady vidal - programa: compara nombre; fallback al código (primer segmento) cuando nombre viene nulo por import
+    if (programa) {
+      const nombrePrograma = normalizarTexto(ocupacion.programaNombre)
+      const codigoPrograma = normalizarTexto(String(ocupacion.grupoCodigo ?? '').split('-')[0])
+      const coincideNombre = nombrePrograma && nombrePrograma.includes(programa)
+      const coincideCodigo = codigoPrograma && (codigoPrograma === programa || codigoPrograma.includes(programa))
+      if (!coincideNombre && !coincideCodigo) return false
+    }
     if (diaSemana && Number(ocupacion.diaSemana) !== Number(diaSemana)) return false
 
     const inicio = minutosDeHora(ocupacion.horaInicio)
@@ -358,3 +375,4 @@ export function aplicarCambiosHorario(horario, nuevas = [], eliminadas = new Set
     }),
   }
 }
+

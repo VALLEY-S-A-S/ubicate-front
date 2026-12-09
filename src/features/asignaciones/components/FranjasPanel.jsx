@@ -97,22 +97,24 @@ export default function FranjasPanel({
         </div>
       </div>
 
+      {/* lady vidal - título explícito para diferenciar estos filtros de los filtros de espacios del horario */}
       <div className="franjas__filtros">
+        <p className="franjas__filtros-titulo">Filtrar franjas (docente / asignatura)</p>
         <input
           type="search"
           name="docente"
-          placeholder="Docente…"
+          placeholder="Nombre del docente…"
           value={filtros.docente}
           onChange={(event) => onChange('docente', event.target.value)}
-          aria-label="Buscar por docente"
+          aria-label="Buscar franja por docente"
         />
         <input
           type="search"
           name="asignatura"
-          placeholder="Asignatura…"
+          placeholder="Nombre o código de asignatura…"
           value={filtros.asignatura}
           onChange={(event) => onChange('asignatura', event.target.value)}
-          aria-label="Buscar por asignatura"
+          aria-label="Buscar franja por asignatura"
         />
         <input
           type="search"
@@ -120,21 +122,21 @@ export default function FranjasPanel({
           placeholder="Grupo…"
           value={filtros.grupo}
           onChange={(event) => onChange('grupo', event.target.value)}
-          aria-label="Buscar por grupo"
+          aria-label="Buscar franja por grupo"
         />
         <input
           type="search"
           name="programa"
-          placeholder="Programa…"
+          placeholder="Programa académico…"
           value={filtros.programa}
           onChange={(event) => onChange('programa', event.target.value)}
-          aria-label="Buscar por programa"
+          aria-label="Buscar franja por programa"
         />
         <select
           name="diaSemana"
           value={filtros.diaSemana}
           onChange={(event) => onChange('diaSemana', event.target.value)}
-          aria-label="Filtrar por día"
+          aria-label="Filtrar franja por día"
         >
           <option value="">Todos los días</option>
           {DIAS.map((dia) => (
@@ -148,9 +150,9 @@ export default function FranjasPanel({
             name="horaInicio"
             value={filtros.horaInicio}
             onChange={(event) => onChange('horaInicio', event.target.value)}
-            aria-label="Hora inicial"
+            aria-label="Hora inicial de franja"
           >
-            <option value="">Inicio</option>
+            <option value="">Hora inicio</option>
             {HORAS.map((hora) => (
               <option key={hora} value={hora}>
                 {hora}
@@ -162,9 +164,9 @@ export default function FranjasPanel({
             name="horaFin"
             value={filtros.horaFin}
             onChange={(event) => onChange('horaFin', event.target.value)}
-            aria-label="Hora final"
+            aria-label="Hora final de franja"
           >
-            <option value="">Fin</option>
+            <option value="">Hora fin</option>
             {HORAS.map((hora) => (
               <option key={hora} value={hora}>
                 {hora}

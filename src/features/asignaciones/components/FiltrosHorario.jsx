@@ -15,15 +15,18 @@ export default function FiltrosHorario({
 }) {
   return (
     <div className="horario-filtros">
+      {/* lady vidal - título explícito para diferenciar estos filtros de los filtros de franjas del panel izquierdo */}
+      <p className="horario-filtros__titulo">Filtrar espacios del horario</p>
       <label className="horario-campo horario-campo--buscar">
-        <span className="horario-campo__label">Buscar por nombre</span>
+        <span className="horario-campo__label">Buscar espacio por nombre</span>
         <input
           type="search"
           name="q"
-          placeholder="Nombre del espacio…"
+          placeholder="Ej: Aula 301, Laboratorio…"
           value={filtros.q}
           onChange={(event) => onChange('q', event.target.value)}
           disabled={disabled}
+          aria-label="Buscar espacio por nombre"
         />
       </label>
 

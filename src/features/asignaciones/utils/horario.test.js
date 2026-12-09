@@ -334,11 +334,16 @@ test('aplana y ordena las asignaciones del horario para la lista', () => {
   assert.deepEqual(lista.map((item) => item.ocupacion.id), [200, 210])
 })
 
+// lady vidal - cubre filtros sin sensibilidad a tildes (caso reportado en pruebas con admin)
 test('filtra las asignaciones por docente, asignatura, grupo, programa, día y rango', () => {
   const lista = listaAsignaciones(HORARIO_ASIGNADO)
 
   assert.deepEqual(
     filtrarAsignaciones(lista, { docente: 'andrea' }).map((item) => item.ocupacion.id),
+    [200],
+  )
+  assert.deepEqual(
+    filtrarAsignaciones(lista, { docente: 'andréa' }).map((item) => item.ocupacion.id),
     [200],
   )
   assert.deepEqual(
@@ -351,6 +356,10 @@ test('filtra las asignaciones por docente, asignatura, grupo, programa, día y r
   )
   assert.deepEqual(
     filtrarAsignaciones(lista, { programa: 'sistemas' }).map((item) => item.ocupacion.id),
+    [200, 210],
+  )
+  assert.deepEqual(
+    filtrarAsignaciones(lista, { programa: 'ingenieria de sistemas' }).map((item) => item.ocupacion.id),
     [200, 210],
   )
   assert.deepEqual(
@@ -409,4 +418,24 @@ test('sugiere solo espacios libres y distintos del actual', () => {
     espaciosDisponibles(conSolape, franja, 20).map((espacio) => espacio.id),
     [21],
   )
+})
+
+
+// @lady vidal - evita falsos positivos cuando grupo viene como código compuesto plan-asignatura-grupo
+test('filtra grupo/programa sin confundir segmentos del código compuesto', () => {
+  const lista = [
+    {
+      espacio: { id: 1, nombre: 'Aula 1' },
+      ocupacion: { id: 1, diaSemana: 1, horaInicio: '07:00:00', horaFin: '09:00:00', docenteNombre: 'Ana', titulo: 'Cálculo', asignaturaCodigo: '303024C', grupoCodigo: '3751-303024C-50', programaNombre: null },
+    },
+    {
+      espacio: { id: 2, nombre: 'Aula 2' },
+      ocupacion: { id: 2, diaSemana: 1, horaInicio: '07:00:00', horaFin: '09:00:00', docenteNombre: 'Luis', titulo: 'Física', asignaturaCodigo: '990050X', grupoCodigo: '2000-990050X-51', programaNombre: 'Ingeniería' },
+    },
+  ]
+
+  assert.deepEqual(filtrarAsignaciones(lista, { grupo: '50' }).map((x) => x.ocupacion.id), [1])
+  assert.deepEqual(filtrarAsignaciones(lista, { grupo: '303024' }), [])
+  assert.deepEqual(filtrarAsignaciones(lista, { programa: '3751' }).map((x) => x.ocupacion.id), [1])
+  assert.deepEqual(filtrarAsignaciones(lista, { programa: 'ingenieria' }).map((x) => x.ocupacion.id), [2])
 })
