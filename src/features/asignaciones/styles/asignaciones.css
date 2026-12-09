@@ -77,21 +77,17 @@
   }
 }
 
+/* lady vidal - aviso de cambios movido arriba (lado izquierdo, cerca de Guardar) para mayor visibilidad */
 .asignaciones__guardar-barra {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 110;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 14px;
-  max-width: min(540px, calc(100vw - 48px));
-  padding: 12px 14px 12px 18px;
+  padding: 10px 14px;
   border: 1px solid #f3d9a4;
   border-left: 4px solid #d97706;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: #fffbeb;
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.35);
 }
 
 .asignaciones__guardar-texto {
@@ -99,6 +95,10 @@
   font-size: 12.5px;
   line-height: 1.4;
   color: #704600;
+}
+
+.asignaciones__guardar-texto--error {
+  color: #8a1c1c;
 }
 
 .asignaciones__guardar-boton {
@@ -155,12 +155,8 @@
 
 @media (max-width: 720px) {
   .asignaciones__guardar-barra {
-    right: 16px;
-    bottom: 16px;
-    left: 16px;
     flex-direction: column;
     align-items: stretch;
-    max-width: none;
   }
 
   .asignaciones__guardar-acciones {
@@ -411,6 +407,16 @@
   padding: 16px 18px;
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+/* lady vidal - título de sección para distinguir filtros de espacios */
+.horario-filtros__titulo {
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: 0.2px;
 }
 
 .horario-campo {
@@ -930,6 +936,14 @@
 .franjas__filtros {
   display: grid;
   gap: 7px;
+}
+
+/* lady vidal - título de sección para distinguir filtros de franjas */
+.franjas__filtros-titulo {
+  margin: 0 0 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-text-primary);
 }
 
 .franjas__filtros input,
