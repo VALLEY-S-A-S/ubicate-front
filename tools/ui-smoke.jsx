@@ -11,6 +11,11 @@ import BloqueDetalle from '../src/features/espacios/components/BloqueDetalle.jsx
 import { BLOQUES_ICONOS, iconoBloque } from '../src/features/espacios/components/bloquesVisual.jsx'
 import BloquesPage from '../src/features/espacios/pages/BloquesPage.jsx'
 import ImportarHorariosPage from '../src/features/franjas/pages/ImportarHorariosPage.jsx'
+import GraficaBarras from '../src/features/historial/components/GraficaBarras.jsx'
+import GraficaDona from '../src/features/historial/components/GraficaDona.jsx'
+import GraficaLinea from '../src/features/historial/components/GraficaLinea.jsx'
+import { TarjetaConteo, TarjetaSerie } from '../src/features/historial/components/TarjetaGrafica.jsx'
+import { ResumenReportes } from '../src/features/historial/pages/HistorialPage.jsx'
 import VerifyEmailPage from '../src/features/auth/pages/VerifyEmailPage.jsx'
 import { clearSession, saveSession } from '../src/features/auth/services/session.js'
 import Paginacion from '../src/shared/components/Paginacion.jsx'
@@ -60,7 +65,7 @@ check('correo verificado se presenta en campo de solo lectura', () => {
 })
 check('módulo de asignaciones muestra filtros y estructura del horario', () => {
   const html = renderToStaticMarkup(<AsignacionesPage token="jwt" sedeId={2} />)
-  for (const text of ['Asignaciones', 'Franjas', 'Pendientes', 'Asignadas', 'Inicio', 'Fin', 'Buscar por nombre', 'Tipo de espacio', 'Bloque', 'Piso', 'Cargando horario…']) assert.ok(html.includes(text))
+  for (const text of ['Asignaciones', 'Franjas', 'Pendientes', 'Asignadas', 'Inicio', 'Fin', 'Buscar espacio por nombre', 'Tipo de espacio', 'Bloque', 'Piso', 'Cargando horario…']) assert.ok(html.includes(text))
   assert.ok(!html.includes('Bearer jwt'))
 })
 check('módulo de horarios muestra plantilla, carga y vistazo', () => {
@@ -130,6 +135,61 @@ check('el detalle usa el icono de advertencia y permite ampliar la evidencia', (
   )
   assert.ok(!html.includes('>U<'))
   assert.ok(html.includes('aria-label="Ampliar evidencia"'))
+})
+
+check('el panel enlaza la sección de historial y muestra filtros y descarga', () => {
+  const html = renderToStaticMarkup(<DashboardPage route="/dashboard/historial" session={sesionAdmin} />)
+  assert.ok(html.includes('href="#/dashboard/historial"'))
+  assert.ok(html.includes('<span>Historial</span>'))
+  for (const text of ['Historial', 'Reservas', 'Reportes', 'Desde', 'Hasta', 'Acceso rápido', 'Mes', 'Año', 'Limpiar filtros', 'Contenido del Excel', 'Descargar Excel', 'Consultando historial…']) assert.ok(html.includes(text), `falta: ${text}`)
+  assert.ok(html.includes('aria-busy="true"'))
+  assert.ok(!html.includes('Bearer jwt'))
+})
+
+check('las gráficas del historial renderizan datos, leyenda y porcentajes', () => {
+  const barras = renderToStaticMarkup(
+    <GraficaBarras titulo="Salones más usados" datos={[{ etiqueta: 'A-101', valor: 5 }, { etiqueta: 'B-202', valor: 2 }]} />,
+  )
+  assert.ok(barras.includes('Salones más usados'))
+  assert.ok(barras.includes('A-101'))
+  assert.ok(barras.includes('historial-bar-fill'))
+
+  const linea = renderToStaticMarkup(
+    <GraficaLinea titulo="Evolución mensual" puntos={[{ mes: '2026-01', total: 3 }, { mes: '2026-02', total: 5 }]} />,
+  )
+  assert.ok(linea.includes('historial-linea-trazo'))
+  assert.ok(linea.includes('ene 2026'))
+  assert.ok(linea.includes('feb 2026'))
+
+  const dona = renderToStaticMarkup(
+    <GraficaDona titulo="Distribución por estado" datos={[{ etiqueta: 'PENDIENTE', valor: 3 }, { etiqueta: 'COMPLETADO', valor: 1 }]} />,
+  )
+  assert.ok(dona.includes('PENDIENTE'))
+  assert.ok(dona.includes('75%'))
+  assert.ok(dona.includes('25%'))
+})
+
+check('las tarjetas del historial permiten elegir el tipo de gráfico', () => {
+  const conteo = renderToStaticMarkup(<TarjetaConteo titulo="Estados" datos={[{ etiqueta: 'PENDIENTE', valor: 2 }]} />)
+  for (const texto of ['Estados', 'Tipo de gráfico', 'Barras', 'Dona', 'PENDIENTE']) assert.ok(conteo.includes(texto), texto)
+  const serie = renderToStaticMarkup(
+    <TarjetaSerie titulo="Meses" puntos={[{ mes: '2026-01', total: 1 }, { mes: '2026-02', total: 2 }]} />,
+  )
+  for (const texto of ['Meses', 'Tipo de gráfico', 'Línea', 'Barras', 'ene 2026']) assert.ok(serie.includes(texto), texto)
+})
+
+check('el resumen de reportes tolera una respuesta antigua sin campos nuevos', () => {
+  // Forma que devuelve un backend previo a topCompletadores/completadoresPorAnomalia.
+  const respuestaAntigua = {
+    desde: '2026-01-01', hasta: '2026-12-19', total: 10, pendientes: 4, completados: 6,
+    topElementos: [{ etiqueta: 'Proyector', total: 2 }],
+    porTipo: [], porEstado: [], topEspacios: [], porMes: [],
+  }
+  const html = renderToStaticMarkup(<ResumenReportes datos={respuestaAntigua} onEspacio={() => {}} />)
+  assert.ok(html.includes('Elemento más dañado'))
+  assert.ok(html.includes('Proyector'))
+  assert.ok(html.includes('Reportes completados por anomalía'))
+  assert.ok(!html.includes('undefined'))
 })
 
 const sesionAdmin = { token: 'jwt', user: { nombre: 'Admin', sedeId: 2 } }

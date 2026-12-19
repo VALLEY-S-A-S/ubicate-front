@@ -15,6 +15,7 @@ import EspaciosPage from '../../espacios/pages/EspaciosPage'
 import AsignacionesPage from '../../asignaciones/pages/AsignacionesPage'
 import CatalogoPage from '../../espacios/pages/CatalogoPage'
 import ReportesPage from '../../reportes/pages/ReportesPage.jsx'
+import HistorialPage from '../../historial/pages/HistorialPage.jsx'
 import AuditoriaPage from '../../auditoria/pages/AuditoriaPage'
 import PeriodoAcademicoPage from '../../periodos/pages/PeriodoAcademicoPage'
 import PerfilModal from '../components/PerfilModal'
@@ -77,6 +78,7 @@ const DashboardPage = ({ onLogout, onRequestLogout, session, route }) => {
   const isAsignaciones = route === '/dashboard/asignaciones'
   const isCatalogo = route === '/dashboard/catalogo'
   const isReportes = route === '/dashboard/reportes'
+  const isHistorial = route === '/dashboard/historial'
   const isAuditoria = route === '/dashboard/auditoria'
   const isPeriodos = route === '/dashboard/periodos'
 
@@ -119,6 +121,9 @@ const DashboardPage = ({ onLogout, onRequestLogout, session, route }) => {
   const iconAuditoria = (
     <svg className="sidebar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13a9 9 0 1 0 2.5-6.36L3 8"/><path d="M12 7v5l3 2"/></svg>
   )
+  const iconHistorial = (
+    <svg className="sidebar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+  )
   const iconPeriodos = (
     <svg className="sidebar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h3v3H8z"/></svg>
   )
@@ -157,6 +162,12 @@ const DashboardPage = ({ onLogout, onRequestLogout, session, route }) => {
               className={`sidebar-link${isReportes ? ' active' : ''}`}
             >
               {iconReportes}Reportes
+            </a>
+            <a
+              href="#/dashboard/historial"
+              className={`sidebar-link${isHistorial ? ' active' : ''}`}
+            >
+              {iconHistorial}Historial
             </a>
             <a
               href="#/dashboard/auditoria"
@@ -198,6 +209,11 @@ const DashboardPage = ({ onLogout, onRequestLogout, session, route }) => {
                 <>
                   {' > '}
                   <span>Auditoría</span>
+                </>
+              ) : isHistorial ? (
+                <>
+                  {' > '}
+                  <span>Historial</span>
                 </>
               ) : isPeriodos ? (
                 <>
@@ -295,6 +311,8 @@ const DashboardPage = ({ onLogout, onRequestLogout, session, route }) => {
               <ReportesPage token={session?.token} sedeId={session?.user?.sedeId} rol={session?.user?.rol} />
             ) : isAuditoria ? (
               <AuditoriaPage token={session?.token} />
+            ) : isHistorial ? (
+              <HistorialPage token={session?.token} sedeId={session?.user?.sedeId} />
             ) : isPeriodos ? (
               <PeriodoAcademicoPage token={session?.token} />
             ) : isModuloEspacios ? (
