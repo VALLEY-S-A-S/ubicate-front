@@ -29,7 +29,7 @@ export default function Paginacion({
       ) : (
         <span className="paginacion__rango" aria-hidden="true" />
       )}
-      {paginas > 0 && (
+      {paginas > 1 && (
         <nav className="paginacion__controles" aria-label={etiqueta}>
           <button type="button" disabled={pagina === 0} onClick={() => cambiar?.(pagina - 1)}>
             Anterior

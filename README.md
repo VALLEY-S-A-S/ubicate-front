@@ -60,9 +60,10 @@ incluyen en variables VITE_*, assets, URL ni almacenamiento del navegador.
 | `/#/registro` | Configuración del primer ADMIN, solo con requiresSetup=true |
 | `/#/activar-cuenta?token=…` | Definir contraseña para cualquier rol |
 | `/#/verificar-correo` | Solicitar enlace para una cuenta pendiente |
-| `/#/dashboard/usuarios` | Plantilla Excel e importación |
+| `/#/dashboard/usuarios` | Plantilla Excel e importación (crea, actualiza y reactiva cuentas) |
 | `/#/dashboard/usuarios?lote=8` | Consultar una importación por número |
 | `/#/dashboard/asignaciones` | Filtrar y consultar el horario de asignaciones por espacio |
+| `/#/dashboard/historial` | Historial de reservas y reportes con gráficas y descarga Excel |
 | `/#/dashboard/espacios` | Administración de espacios existente |
 
 La navegación por hash permite recargar sin reglas especiales del servidor.
@@ -162,6 +163,17 @@ página de usuarios; consultar un lote comienza en la primera página, incluso
 si se consulta nuevamente el mismo número. La página no se guarda al recargar.
 La API continúa enviando todos los registros y mantiene su contrato actual.
 
+### Historial
+
+`/#/dashboard/historial` resume reservas y reportes con rango de fechas exacto,
+accesos rápidos (mes, año, año anterior, últimos 12 meses) y filtros por espacio
+y estado, acotado a la sede del administrador. Cada tarjeta permite elegir el
+tipo de gráfico (barras, línea o dona según corresponda). Incluye el salón más
+usado (reservas + clases asignadas), quién hizo más reservas y asignaciones,
+quién completó más reportes (con desglose por anomalía) y el elemento más
+dañado según el inventario del salón. «Descargar Excel» genera el archivo con
+los mismos filtros (resumen, detalle o ambos).
+
 ## Verificación automatizada
 
 ```bash
@@ -181,10 +193,11 @@ se pueden ver los casos individuales en un solo proceso con:
 node --test --test-isolation=none
 ```
 
-`test:ui` compila y renderiza seis comprobaciones reales de componentes con
+`test:ui` compila y renderiza comprobaciones reales de componentes con
 React en servidor: configuración cerrada mientras se comprueba su estado,
 panel inaccesible con sesión sin validar, activación pública con sesión abierta,
-enlace incompleto, módulo de usuarios y correo del enlace en solo lectura. No sustituye las pruebas interactivas
+enlace incompleto, módulo de usuarios, correo del enlace en solo lectura,
+módulos del panel, gráficas del historial y paginación. No sustituye las pruebas interactivas
 en un navegador ni una prueba integrada con PostgreSQL/SMTP.
 
 ### Comprobación integrada
